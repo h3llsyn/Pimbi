@@ -45,7 +45,9 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
   void _pause() { _tick(); ticker?.cancel(); setState(() { running=false; deadline=null; }); }
   Future<void> _finish() async {
     if (!running) return;
-    ticker?.cancel(); await PimbiStore.record(label,total~/60);
+    ticker?.cancel();
+    setState(() { running = false; deadline = null; });
+    await PimbiStore.record(label,total~/60);
     if (!mounted) return;
     setState(() { running=false; seconds=0; deadline=null; });
     final focus=key=='pomodoro';
