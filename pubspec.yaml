@@ -1,8 +1,7 @@
 name: Pimbi
-description: "A new Flutter project."
+description: "Pomodoro inteligente"
 publish_to: 'none'
-
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.11.4
@@ -12,20 +11,19 @@ dependencies:
     sdk: flutter
   flutter_screenutil: ^5.9.3
   video_player: ^2.9.0
-
   google_fonts: ^6.2.1
   percent_indicator: ^4.2.3
+  http: ^1.2.2
+  shared_preferences: ^2.3.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.0
 
 flutter:
   uses-material-design: true
-
   assets:
     - assets/images/
 
