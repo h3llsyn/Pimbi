@@ -11,6 +11,7 @@ class InicioPage extends StatefulWidget {
 }
 
 class _InicioPageState extends State<InicioPage> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _section = 0;
   bool _notificationShown = false;
 
@@ -33,6 +34,7 @@ class _InicioPageState extends State<InicioPage> {
       length: 3,
       initialIndex: 0,
       child: Scaffold(
+        key: _scaffoldKey,
         backgroundColor: const Color(0xFFFFFEFE),
         appBar: AppBar(
           backgroundColor: Colors.white,
@@ -43,7 +45,7 @@ class _InicioPageState extends State<InicioPage> {
               : Text(titles[_section], style: const TextStyle(color: Colors.black, fontSize: 18, fontWeight: FontWeight.w600)),
           leading: IconButton(
             icon: const Icon(Icons.menu, color: Colors.black),
-            onPressed: () => Scaffold.of(context).openDrawer(),
+            onPressed: () => _scaffoldKey.currentState?.openDrawer(),
           ),
           actions: [
             IconButton(
