@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'login.dart';
 
 const _red = Color(0xFFFF2028);
@@ -15,7 +16,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
     {'title':'Acompanhe seu progresso','description':'Visualize seus ciclos e celebre cada conquista, um passo de cada vez.','image':'assets/images/apple-pimbi-relogio-abuu.png'},
     {'title':'Crie hábitos melhores','description':'Organize seu tempo, faça pausas e conquiste seus objetivos!','image':'assets/images/apple-pimbi-plantinha.png'},
   ];
-  void _finish() {
+  Future<void> _finish() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('pimbi_onboarding_seen', true);
+    if (!mounted) return;
     Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginPage()));
   }
   @override void dispose() { _controller.dispose(); super.dispose(); }
