@@ -1,4 +1,4 @@
-package com.example.Pimbi
+package com.example.pimbi
 
 import io.flutter.embedding.android.FlutterActivity
 
