@@ -13,8 +13,11 @@ class PimbiFocusLock {
     );
   }
   static Future<void> alert() async {
-    await SystemSound.play(SystemSoundType.alert);
+    await HapticFeedback.heavyImpact();
     await HapticFeedback.vibrate();
+    if (await PimbiStore.getSoundsEnabled()) {
+      await SystemSound.play(SystemSoundType.alert);
+    }
   }
 }
 
@@ -42,10 +45,17 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
   }
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final minutes = prefs.getInt('pimbi_$key') ?? fallback;
+    final values = await Future.wait([
+      PimbiStore.getTime(key, fallback),
+      PimbiStore.getCycle(),
+    ]);
     if (!mounted) return;
-    setState(() { total = minutes * 60; seconds = total; ready = true; });
+    setState(() {
+      total = values[0] * 60;
+      seconds = total;
+      cycle = values[1];
+      ready = true;
+    });
   }
 
   @override
@@ -114,9 +124,12 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
               Navigator.pop(dialogContext);
               if (isPomodoro) {
                 cycle = cycle >= 4 ? 1 : cycle + 1;
+                PimbiStore.setCycle(cycle);
                 setState(() => seconds = total);
                 PimbiFocusLock.set(false);
-                Navigator.push(context, MaterialPageRoute(builder: (_) => PimbiBreakPage(longBreak: longBreak)));
+                Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => PimbiBreakPage(longBreak: longBreak),
+                ));
               } else {
                 setState(() => seconds = total);
               }
