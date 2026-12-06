@@ -34,9 +34,7 @@ class _InicioPageState extends State<InicioPage> {
   @override
   Widget build(BuildContext context) {
     final titles = ['Pimbi', 'Estatísticas', 'Histórico', 'Configurações'];
-    return DefaultTabController(
-      length: 3,
-      child: ValueListenableBuilder<bool>(
+    return ValueListenableBuilder<bool>(
         valueListenable: PimbiFocusLock.locked,
         builder: (context, focusLocked, _) => PopScope(
           canPop: !focusLocked,
@@ -61,14 +59,7 @@ class _InicioPageState extends State<InicioPage> {
                   icon: const Icon(Icons.bar_chart, color: Colors.black),
                   onPressed: () => setState(() => _section = 1)),
               ],
-              bottom: _section == 0 && !focusLocked
-                  ? const TabBar(
-                      indicatorColor: _red, labelColor: _red,
-                      unselectedLabelColor: Color(0xFF555555),
-                      tabs: [Tab(text: 'Curto'), Tab(text: 'Pomodoro'), Tab(text: 'Longo')],
-                    )
-                  : null,
-            ),
+              ),
             drawer: focusLocked ? null : Drawer(
               child: SafeArea(child: Column(children: [
                 const SizedBox(height: 24),
@@ -85,14 +76,7 @@ class _InicioPageState extends State<InicioPage> {
               ])),
             ),
             body: _section == 0
-                ? TabBarView(
-                    physics: focusLocked ? const NeverScrollableScrollPhysics() : null,
-                    children: const [
-                      PimbiTimerPage(mode: 'Curto'),
-                      PimbiTimerPage(mode: 'Pomodoro'),
-                      PimbiTimerPage(mode: 'Longo'),
-                    ],
-                  )
+                ? const PimbiTimerPage(mode: 'Pomodoro')
                 : _section == 1 ? const PimbiStatsPage()
                 : _section == 2 ? const PimbiHistoryPage()
                 : const PimbiSettingsPage(),
