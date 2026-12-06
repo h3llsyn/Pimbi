@@ -65,7 +65,7 @@ class _InicioPageState extends State<InicioPage> {
                   ? const TabBar(
                       indicatorColor: _red, labelColor: _red,
                       unselectedLabelColor: Color(0xFF555555),
-                      tabs: [Tab(text: 'Pomodoro'), Tab(text: 'Curto'), Tab(text: 'Longo')],
+                      tabs: [Tab(text: 'Curto'), Tab(text: 'Pomodoro'), Tab(text: 'Longo')],
                     )
                   : null,
             ),
@@ -88,8 +88,8 @@ class _InicioPageState extends State<InicioPage> {
                 ? TabBarView(
                     physics: focusLocked ? const NeverScrollableScrollPhysics() : null,
                     children: const [
-                      PimbiTimerPage(mode: 'Pomodoro'),
                       PimbiTimerPage(mode: 'Curto'),
+                      PimbiTimerPage(mode: 'Pomodoro'),
                       PimbiTimerPage(mode: 'Longo'),
                     ],
                   )
