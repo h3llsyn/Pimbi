@@ -1018,11 +1018,14 @@ class _PimbiSettingsPageState extends State<PimbiSettingsPage> {
       pomodoro = a; short = b; long = c; sounds = soundEnabled;
       final savedName = profile?['display_name']?.toString().trim() ?? '';
       final authName = PimbiSupabase.user?.userMetadata?['full_name']?.toString().trim() ?? '';
+      final emailName = PimbiSupabase.user?.email?.split('@').first.trim() ?? '';
       displayName = savedName.isNotEmpty
           ? savedName
           : authName.isNotEmpty
               ? authName
-              : (PimbiSupabase.user?.email?.split('@').first ?? 'Olá');
+              : emailName.isNotEmpty
+                  ? emailName
+                  : 'Olá';
       avatarUrl = profile?['avatar_signed_url']?.toString();
     });
   }
@@ -1095,7 +1098,7 @@ class _PimbiSettingsPageState extends State<PimbiSettingsPage> {
             trailing: const Icon(Icons.chevron_right, color: pimbiRed),
             onTap: () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => const PerfilPage()));
-              _load();
+              await _load();
             },
           ),
         ),
