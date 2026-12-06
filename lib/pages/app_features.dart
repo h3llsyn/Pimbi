@@ -1258,31 +1258,104 @@ class _PimbiSettingsPageState extends State<PimbiSettingsPage> {
           ),
         ),
 
-        Center(
-          child: TextButton.icon(
-            onPressed: () async {
-              await PimbiSupabase.signOut();
-              if (!context.mounted) return;
-              Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
-            },
-            icon: const Icon(Icons.logout, color: pimbiRed),
-            label: const Text('Sair da conta', style: TextStyle(color: pimbiRed)),
-          ),
-        ),
+        const SizedBox(height: 22),
 
-        Center(
-          child: TextButton(
-            onPressed: () {
-              showAboutDialog(
-                context: context,
-                applicationName: 'Pimbi',
-                applicationVersion: '1.0.0',
-              );
-            },
-            child: const Text(
-              'Sobre o Pimbi',
-              style: TextStyle(color: pimbiRed),
-            ),
+        const Text(
+          'Conta e aplicativo',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 10),
+
+        Card(
+          elevation: 0,
+          color: const Color(0xFFFFF8F7),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Color(0xFFF5E8E6)),
+          ),
+          child: Column(
+            children: [
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                leading: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFE8E6),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(Icons.info_outline_rounded, color: pimbiRed),
+                ),
+                title: const Text(
+                  'Sobre o Pimbi',
+                  style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF333333)),
+                ),
+                subtitle: const Text(
+                  'Conheça o aplicativo e sua versão',
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded, color: Colors.black38),
+                onTap: () {
+                  showAboutDialog(
+                    context: context,
+                    applicationName: 'Pimbi',
+                    applicationVersion: '1.0.0',
+                    applicationLegalese: 'Foque. Trabalhe. Conquiste. 🍎',
+                  );
+                },
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: Divider(height: 1, color: Color(0xFFF0E3E1)),
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                leading: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFE8E6),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(Icons.logout_rounded, color: pimbiRed),
+                ),
+                title: const Text(
+                  'Sair da conta',
+                  style: TextStyle(fontWeight: FontWeight.w600, color: pimbiRed),
+                ),
+                subtitle: const Text(
+                  'Encerrar sua sessão neste dispositivo',
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded, color: Colors.black38),
+                onTap: () async {
+                  final shouldSignOut = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      title: const Text('Sair da conta?'),
+                      content: const Text('Você precisará entrar novamente para acessar seu perfil.'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext, false),
+                          child: const Text('Cancelar', style: TextStyle(color: Colors.black54)),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext, true),
+                          child: const Text('Sair', style: TextStyle(color: pimbiRed, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (shouldSignOut != true) return;
+                  await PimbiSupabase.signOut();
+                  if (!context.mounted) return;
+                  Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+                },
+              ),
+            ],
           ),
         ),
       ],
