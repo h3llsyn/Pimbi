@@ -41,13 +41,22 @@ class PimbiSupabase {
   static Future<Map<String, dynamic>?> getProfile() async {
     final current = user;
     if (current == null) return null;
-    var profile = await client.from('profiles').select().eq('id', current.id).maybeSingle();
-    if (profile == null) {
-      profile = await client.from('profiles').upsert({
-        'id': current.id,
-        'display_name': current.userMetadata?['full_name']?.toString() ?? '',
-      }).select().single();
+
+    Map<String, dynamic> profile = {};
+    try {
+      final row = await client.from('profiles')
+          .select().eq('id', current.id).maybeSingle();
+      if (row != null) profile = Map<String, dynamic>.from(row);
+    } catch (_) {
+      // Use Auth metadata if the profiles table is unavailable or restricted.
     }
+
+    final authName = current.userMetadata?['full_name']?.toString().trim() ?? '';
+    final savedName = profile['display_name']?.toString().trim() ?? '';
+    if (savedName.isEmpty && authName.isNotEmpty) {
+      profile['display_name'] = authName;
+    }
+
     final path = profile['avatar_url']?.toString();
     if (path != null && path.isNotEmpty) {
       try {
@@ -63,10 +72,21 @@ class PimbiSupabase {
   static Future<void> updateProfile({required String displayName}) async {
     final current = user;
     if (current == null) throw const AuthException('Faça login novamente.');
-    await client.from('profiles').update({
-      'display_name': displayName.trim(),
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
-    }).eq('id', current.id);
+    final name = displayName.trim();
+
+    await client.auth.updateUser(
+      UserAttributes(data: {'full_name': name}),
+    );
+
+    try {
+      await client.from('profiles').upsert({
+        'id': current.id,
+        'display_name': name,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      });
+    } catch (_) {
+      // Auth metadata remains saved and is used as the profile fallback.
+    }
   }
 
   static Future<String> uploadProfilePhoto({
