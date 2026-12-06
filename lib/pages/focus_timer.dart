@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'app_features.dart';
 
 class PimbiFocusLock {
@@ -90,15 +88,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
     setState(() { running = false; deadline = null; seconds = 0; });
     await PimbiFocusLock.alert();
 
-    final prefs = await SharedPreferences.getInstance();
-    List<dynamic> history;
-    try {
-      history = List<dynamic>.from(jsonDecode(prefs.getString('pimbi_history') ?? '[]') as List);
-    } catch (_) {
-      history = [];
-    }
-    history.insert(0, {'type': label, 'minutes': (elapsed / 60).ceil(), 'date': DateTime.now().toIso8601String()});
-    await prefs.setString('pimbi_history', jsonEncode(history.take(300).toList()));
+    await PimbiStore.record(label, (elapsed / 60).ceil());
     if (!mounted) return;
     if (!isPomodoro) PimbiFocusLock.set(false);
 
