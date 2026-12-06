@@ -23,8 +23,11 @@ class PimbiStore {
       }
     }
     final prefs = await SharedPreferences.getInstance();
+    final historyKey = PimbiSupabase.user == null
+        ? 'pimbi_history'
+        : 'pimbi_history_${PimbiSupabase.user!.id}';
     try {
-      final decoded = jsonDecode(prefs.getString('pimbi_history') ?? '[]') as List;
+      final decoded = jsonDecode(prefs.getString(historyKey) ?? '[]') as List;
       return decoded.cast<Map<String, dynamic>>();
     } catch (_) {
       return [];
@@ -40,7 +43,10 @@ class PimbiStore {
       'date': DateTime.now().toIso8601String(),
     };
     items.insert(0, entry);
-    await prefs.setString('pimbi_history', jsonEncode(items.take(300).toList()));
+    final historyKey = PimbiSupabase.user == null
+        ? 'pimbi_history'
+        : 'pimbi_history_${PimbiSupabase.user!.id}';
+    await prefs.setString(historyKey, jsonEncode(items.take(300).toList()));
 
     if (PimbiSupabase.isSignedIn) {
       try {
@@ -53,8 +59,11 @@ class PimbiStore {
 
   static Future<List<Map<String, dynamic>>> _localHistory() async {
     final prefs = await SharedPreferences.getInstance();
+    final historyKey = PimbiSupabase.user == null
+        ? 'pimbi_history'
+        : 'pimbi_history_${PimbiSupabase.user!.id}';
     try {
-      final decoded = jsonDecode(prefs.getString('pimbi_history') ?? '[]') as List;
+      final decoded = jsonDecode(prefs.getString(historyKey) ?? '[]') as List;
       return decoded.cast<Map<String, dynamic>>();
     } catch (_) {
       return [];
