@@ -1,5 +1,5 @@
 import 'package:pimbi/components/app_notification.dart';
-import 'package:pimbi/pages/app_features.dart';
+import 'package:pimbi/pages/app_features.dart' hide PimbiTimerPage, PimbiBreakPage;
 import 'package:pimbi/pages/focus_timer.dart';
 import 'package:flutter/material.dart';
 
