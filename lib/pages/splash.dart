@@ -39,7 +39,7 @@ class _SplashPageState extends State<SplashPage> {
         errorBuilder:(context,error,stack){WidgetsBinding.instance.addPostFrameCallback((_)=>_schedule());return Image.asset('assets/images/apple-pimbi-relogio-abuu.png',width:260,height:260);},
       )),
       Transform.translate(offset:const Offset(0,-10),child:Image.asset('assets/images/pimbi-logo-escrita-brancaa.png',width:160,height:160)),
-      const Transform.translate(offset:Offset(0,-40),child:Text('Foque. Trabalhe. Conquiste.',style:TextStyle(fontSize:18,color:Colors.white))),
+      Transform.translate(offset:Offset(0,-40),child:Text('Foque. Trabalhe. Conquiste.',style:TextStyle(fontSize:18,color:Colors.white))),
     ])),
   );
 }

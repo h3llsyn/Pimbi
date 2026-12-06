@@ -1,9 +1,9 @@
-import 'package:Pimbi/components/app_notification.dart';
-import 'package:Pimbi/services/dados_mock.dart';
+import 'package:pimbi/components/app_notification.dart';
+import 'package:pimbi/services/dados_mock.dart';
 import 'package:flutter/material.dart';
-import 'package:Pimbi/components/authHeader.dart';
-import 'package:Pimbi/components/button.dart';
-import 'package:Pimbi/components/customTextForm.dart';
+import 'package:pimbi/components/authHeader.dart';
+import 'package:pimbi/components/button.dart';
+import 'package:pimbi/components/customTextForm.dart';
 
 class CadastrarPage extends StatefulWidget {
   const CadastrarPage({super.key});

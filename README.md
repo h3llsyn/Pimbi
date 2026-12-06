@@ -1,4 +1,4 @@
-# 🍎 Pimbi
+# 🍎 pimbi
 
 Um aplicativo de produtividade baseado na técnica Pomodoro.
 Desenvolvido em Flutter para ajudar usuários a manterem o foco, criarem hábitos produtivos e acompanharem sua evolução de forma simples e intuitiva.
@@ -7,11 +7,11 @@ Desenvolvido em Flutter para ajudar usuários a manterem o foco, criarem hábito
 
 # ✨ Sobre o projeto
 
-O **Pimbi** é um aplicativo mobile de produtividade inspirado na técnica **Pomodoro**, desenvolvido em **Flutter** como parte do meu processo de aprendizado em desenvolvimento mobile.
+O **pimbi** é um aplicativo mobile de produtividade inspirado na técnica **Pomodoro**, desenvolvido em **Flutter** como parte do meu processo de aprendizado em desenvolvimento mobile.
 
 Seu objetivo é tornar sessões de estudo, trabalho e concentração mais organizadas, dividindo o tempo em ciclos de foco e pausas, além de permitir que o usuário acompanhe seu progresso ao longo do tempo.
 
-A identidade visual do projeto gira em torno do mascote **Pimbi**, uma maçã simpática inspirada no tomate da técnica Pomodoro, trazendo uma experiência leve, amigável e motivadora.
+A identidade visual do projeto gira em torno do mascote **pimbi**, uma maçã simpática inspirada no tomate da técnica Pomodoro, trazendo uma experiência leve, amigável e motivadora.
 
 ---
 
@@ -95,7 +95,7 @@ Personalização do aplicativo:
 
 # 🎨 Design
 
-O Pimbi foi desenvolvido com foco em uma experiência simples, agradável e moderna.
+O pimbi foi desenvolvido com foco em uma experiência simples, agradável e moderna.
 
 A identidade visual busca transmitir:
 
@@ -139,7 +139,7 @@ lib/
 
 🧪 **Em desenvolvimento**
 
-O Pimbi está sendo desenvolvido gradualmente como um projeto de estudos, aplicando boas práticas de desenvolvimento mobile e evoluindo conforme novos conhecimentos são adquiridos.
+O pimbi está sendo desenvolvido gradualmente como um projeto de estudos, aplicando boas práticas de desenvolvimento mobile e evoluindo conforme novos conhecimentos são adquiridos.
 
 ---
 
@@ -192,7 +192,7 @@ As funcionalidades abaixo estão previstas para futuras versões do aplicativo.
 
 # 📚 Objetivo
 
-Além de ser um aplicativo funcional, o **Pimbi** representa meu processo de aprendizado em desenvolvimento mobile com Flutter.
+Além de ser um aplicativo funcional, o **pimbi** representa meu processo de aprendizado em desenvolvimento mobile com Flutter.
 
 Durante seu desenvolvimento estou aprofundando conhecimentos em:
 

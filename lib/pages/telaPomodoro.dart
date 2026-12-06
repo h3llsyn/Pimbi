@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:Pimbi/components/button.dart';
+import 'package:pimbi/components/button.dart';
 import 'package:flutter/material.dart';
 
 class TelaPomodoro extends StatelessWidget {

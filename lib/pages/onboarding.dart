@@ -12,7 +12,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   final PageController _controller = PageController();
   int _page = 0;
   final List<Map<String,String>> _slides = const [
-    {'title':'Seu foco te leva mais longe!','description':'O Pimbi te ajuda a manter o foco com o método Pomodoro.','image':'assets/images/apple-pimbi-bracinhos.png'},
+    {'title':'Seu foco te leva mais longe!','description':'O pimbi te ajuda a manter o foco com o método Pomodoro.','image':'assets/images/apple-pimbi-bracinhos.png'},
     {'title':'Acompanhe seu progresso','description':'Visualize seus ciclos e celebre cada conquista, um passo de cada vez.','image':'assets/images/apple-pimbi-relogio-abuu.png'},
     {'title':'Crie hábitos melhores','description':'Organize seu tempo, faça pausas e conquiste seus objetivos!','image':'assets/images/apple-pimbi-plantinha.png'},
   ];
