@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'onboarding.dart';
 import 'login.dart';
+import 'inicio.dart';
+import 'package:pimbi/services/supabase_service.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -25,7 +27,9 @@ class _SplashPageState extends State<SplashPage> {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     final seen = prefs.getBool('pimbi_onboarding_seen') ?? false;
-    final page = seen ? const LoginPage() : const OnboardingPage();
+    final page = PimbiSupabase.isSignedIn
+        ? const InicioPage()
+        : seen ? const LoginPage() : const OnboardingPage();
     Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => page));
   }
 
