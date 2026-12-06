@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pimbi/services/supabase_service.dart';
@@ -129,10 +130,28 @@ class PimbiStore {
     await prefs.setBool('pimbi_sounds', value);
   }
 
+  static AudioPlayer? _finishPlayer;
+
+  /// Toca o som de fim de timer (assets/audio/pimbi_pomodoro_complete.wav).
+  static Future<void> playFinishSound() async {
+    try {
+      await _finishPlayer?.dispose();
+      final player = AudioPlayer();
+      _finishPlayer = player;
+      player.onPlayerComplete.listen((_) {
+        player.dispose();
+        if (identical(_finishPlayer, player)) _finishPlayer = null;
+      });
+      await player.play(AssetSource('audio/pimbi_pomodoro_complete.wav'));
+    } catch (_) {
+      // Falha de áudio não deve quebrar o fluxo do timer.
+    }
+  }
+
   static Future<void> notifyTimerFinished() async {
     await HapticFeedback.vibrate();
     if (await getSoundsEnabled()) {
-      await SystemSound.play(SystemSoundType.alert);
+      await playFinishSound();
     }
   }
 

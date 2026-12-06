@@ -22,15 +22,15 @@ class PimbiFocusLock {
     await HapticFeedback.heavyImpact();
     await HapticFeedback.vibrate();
 
+    if (soundEnabled) await PimbiStore.playFinishSound();
+
+    // O canal nativo cuida apenas da vibração; o som é tocado em Dart.
     try {
-      await _alertChannel.invokeMethod<void>(
-        'playFinishAlert',
-        <String, Object>{'sound': soundEnabled},
-      );
+      await _alertChannel.invokeMethod<void>('playFinishAlert');
     } on PlatformException {
-      if (soundEnabled) await SystemSound.play(SystemSoundType.alert);
+      // Sem vibração nativa: o háptico do Flutter acima já foi disparado.
     } on MissingPluginException {
-      if (soundEnabled) await SystemSound.play(SystemSoundType.alert);
+      // Plataforma sem canal nativo (iOS/web/desktop).
     }
   }
 }
