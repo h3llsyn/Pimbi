@@ -255,7 +255,7 @@ class _PimbiBreakPageState extends State<PimbiBreakPage> {
             const SizedBox(height: 28),
             SizedBox(width: 230, height: 230, child: Stack(alignment: Alignment.center, children: [
               const SizedBox.expand(child: CircularProgressIndicator(value: 1, strokeWidth: 8,
-                color: Color(0xFFE7EEE7), backgroundColor: Colors.transparent)),
+                color: Color(0xFFEEEEEE), backgroundColor: Colors.transparent)),
               Text(clock, style: const TextStyle(fontSize: 48)),
             ])),
             const SizedBox(height: 24),
