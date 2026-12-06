@@ -173,7 +173,7 @@ O Pimbi continua evoluindo. Melhorias de interface, acessibilidade, acompanhamen
 
 ---
 
-## 💛 Sobre
+## ❤️ Sobre
 
 O Pimbi nasceu como um projeto de aprendizado em desenvolvimento mobile com Flutter e cresceu para se tornar um aplicativo de foco com identidade própria.
 
