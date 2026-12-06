@@ -88,10 +88,24 @@ class PimbiStore {
     return prefs.getInt('pimbi_$key') ?? fallback;
   }
 
+  static String _todayKey() {
+    final now = DateTime.now();
+    return '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
+
   static Future<int> getCycle() async {
     final prefs = await SharedPreferences.getInstance();
     final userId = PimbiSupabase.user?.id ?? 'guest';
-    final value = (prefs.getInt('pimbi_cycle_$userId') ?? 1).clamp(1, 4);
+    final dateKey = 'pimbi_cycle_date_$userId';
+    final cycleKey = 'pimbi_cycle_$userId';
+    final today = _todayKey();
+    if (prefs.getString(dateKey) != today) {
+      await prefs.setString(dateKey, today);
+      await prefs.setInt(cycleKey, 1);
+      cycleNotifier.value = 1;
+      return 1;
+    }
+    final value = (prefs.getInt(cycleKey) ?? 1).clamp(1, 4);
     cycleNotifier.value = value;
     return value;
   }
@@ -101,6 +115,7 @@ class PimbiStore {
     final userId = PimbiSupabase.user?.id ?? 'guest';
     final nextValue = value.clamp(1, 4);
     await prefs.setInt('pimbi_cycle_$userId', nextValue);
+    await prefs.setString('pimbi_cycle_date_$userId', _todayKey());
     cycleNotifier.value = nextValue;
   }
 
@@ -1096,8 +1111,21 @@ class _PimbiSettingsPageState extends State<PimbiSettingsPage> {
             leading: CircleAvatar(
               radius: 27,
               backgroundColor: Colors.white,
-              backgroundImage: avatarUrl == null ? null : NetworkImage(avatarUrl!),
-              child: avatarUrl == null ? const Text('🍎', style: TextStyle(fontSize: 25)) : null,
+              child: avatarUrl == null || avatarUrl!.isEmpty
+                  ? const Text('🍎', style: TextStyle(fontSize: 25))
+                  : ClipOval(
+                      child: Image.network(
+                        avatarUrl!,
+                        width: 54,
+                        height: 54,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.person,
+                          color: pimbiRed,
+                          size: 30,
+                        ),
+                      ),
+                    ),
             ),
             title: Text('Olá, $displayName!', style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: Text(PimbiSupabase.user?.email ?? 'Continue focando!'),
