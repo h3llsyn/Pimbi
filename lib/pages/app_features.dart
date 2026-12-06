@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pimbi/services/supabase_service.dart';
+import 'package:pimbi/pages/perfil.dart';
 
 const pimbiRed = Color(0xFFFF2028);
 
@@ -1144,6 +1145,24 @@ class _PimbiSettingsPageState extends State<PimbiSettingsPage> {
 
         const SizedBox(height: 20),
 
+        Card(
+          elevation: 0,
+          child: ListTile(
+            leading: const CircleAvatar(
+              backgroundColor: Color(0xFFFFE4E4),
+              child: Icon(Icons.person_outline, color: pimbiRed),
+            ),
+            title: Text(PimbiSupabase.user?.userMetadata?['full_name']?.toString() ?? 'Meu perfil'),
+            subtitle: Text(PimbiSupabase.user?.email ?? 'Conta Pimbi'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context, MaterialPageRoute(builder: (_) => const PerfilPage()),
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 20),
+
         const Text(
           'Tempos',
           style: TextStyle(
@@ -1228,6 +1247,18 @@ class _PimbiSettingsPageState extends State<PimbiSettingsPage> {
                 },
               ),
             ],
+          ),
+        ),
+
+        Center(
+          child: TextButton.icon(
+            onPressed: () async {
+              await PimbiSupabase.signOut();
+              if (!context.mounted) return;
+              Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+            },
+            icon: const Icon(Icons.logout, color: pimbiRed),
+            label: const Text('Sair da conta', style: TextStyle(color: pimbiRed)),
           ),
         ),
 
