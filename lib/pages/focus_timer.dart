@@ -75,6 +75,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
     if (!running || deadline == null) return;
     final left = (deadline!.difference(DateTime.now()).inMilliseconds / 1000).ceil();
     if (left <= 0) {
+      if (mounted) setState(() => seconds = 0);
       _finish();
     } else if (mounted) {
       setState(() => seconds = left);
@@ -206,6 +207,7 @@ class PimbiBreakPage extends StatefulWidget {
 class _PimbiBreakPageState extends State<PimbiBreakPage> {
   Timer? timer;
   int seconds = 300;
+  int totalSeconds = 300;
   bool running = false;
 
   @override
@@ -216,7 +218,12 @@ class _PimbiBreakPageState extends State<PimbiBreakPage> {
       widget.longBreak ? 'long' : 'short',
       widget.longBreak ? 15 : 5,
     );
-    if (mounted) setState(() => seconds = minutes * 60);
+    if (mounted) {
+      setState(() {
+        totalSeconds = minutes * 60;
+        seconds = totalSeconds;
+      });
+    }
   }
 
   void _toggle() {
