@@ -124,6 +124,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
               Navigator.pop(dialogContext);
               if (isPomodoro) {
                 cycle = cycle >= 4 ? 1 : cycle + 1;
+                PimbiFocusLock.set(false);
                 Navigator.push(context, MaterialPageRoute(builder: (_) => PimbiBreakPage(longBreak: longBreak)));
               } else {
                 setState(() => seconds = total);
