@@ -547,7 +547,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage>
                   heroTag: 'pimbi_timer_$key',
                   backgroundColor: running
                       ? pimbiRed
-                      : const Color(0xFF28B65B),
+                      : const Color(0xFF70C98B),
                   foregroundColor: Colors.white,
                   elevation: 2,
                   onPressed: running ? _pause : _start,
