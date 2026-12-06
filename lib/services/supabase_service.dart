@@ -57,7 +57,10 @@ class PimbiSupabase {
       profile['display_name'] = authName;
     }
 
-    final path = profile['avatar_url']?.toString();
+    final metadataAvatar = current.userMetadata?['avatar_url']?.toString() ?? '';
+    final path = (profile['avatar_url']?.toString().trim().isNotEmpty ?? false)
+        ? profile['avatar_url'].toString()
+        : metadataAvatar;
     if (path != null && path.isNotEmpty) {
       try {
         profile['avatar_signed_url'] = await client.storage
@@ -111,10 +114,20 @@ class PimbiSupabase {
       fileOptions: FileOptions(upsert: true, contentType: contentType),
     );
     final url = await client.storage.from('profile-photos').createSignedUrl(path, 60 * 60);
-    await client.from('profiles').update({
-      'avatar_url': path,
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
-    }).eq('id', current.id);
+    // Keep the storage path in Auth metadata as a fallback when the
+    // profiles row cannot be read because of table policies.
+    await client.auth.updateUser(
+      UserAttributes(data: {'avatar_url': path}),
+    );
+    try {
+      await client.from('profiles').upsert({
+        'id': current.id,
+        'avatar_url': path,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      });
+    } catch (_) {
+      // Auth metadata keeps the avatar path available to the app.
+    }
     return url;
   }
 
