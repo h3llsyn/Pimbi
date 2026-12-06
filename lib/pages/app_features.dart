@@ -86,6 +86,22 @@ class PimbiStore {
     return prefs.getInt('pimbi_$key') ?? fallback;
   }
 
+  static Future<bool> getSoundsEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('pimbi_sounds') ?? true;
+  }
+
+  static Future<void> setSoundsEnabled(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('pimbi_sounds', value);
+  }
+
+  static Future<void> notifyTimerFinished() async {
+    if (!await getSoundsEnabled()) return;
+    await HapticFeedback.vibrate();
+    await SystemSound.play(SystemSoundType.alert);
+  }
+
   static Future<void> setTime(String key, int value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('pimbi_$key', value);
@@ -233,6 +249,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage>
     if (!running) return;
 
     ticker?.cancel();
+    await PimbiStore.notifyTimerFinished();
 
     final focus = key == 'pomodoro';
     final longBreak = cycle >= 4;
@@ -529,199 +546,95 @@ class _PimbiTimerPageState extends State<PimbiTimerPage>
 
 class PimbiBreakPage extends StatefulWidget {
   final bool longBreak;
-
-  const PimbiBreakPage({
-    super.key,
-    required this.longBreak,
-  });
-
+  const PimbiBreakPage({super.key, required this.longBreak});
   @override
   State<PimbiBreakPage> createState() => _PimbiBreakPageState();
 }
 
 class _PimbiBreakPageState extends State<PimbiBreakPage> {
   Timer? timer;
-
   int seconds = 300;
+  int totalSeconds = 300;
   bool running = false;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+  void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
-    final minutes = await PimbiStore.getTime(
-      widget.longBreak ? 'long' : 'short',
-      widget.longBreak ? 15 : 5,
-    );
-
-    if (mounted) {
-      setState(() {
-        seconds = minutes * 60;
-      });
-    }
+    final minutes = await PimbiStore.getTime(widget.longBreak ? 'long' : 'short', widget.longBreak ? 15 : 5);
+    if (!mounted) return;
+    setState(() { totalSeconds = minutes * 60; seconds = totalSeconds; });
   }
 
   void _toggle() {
     if (seconds == 0) return;
-
-    if (running) {
-      timer?.cancel();
-
-      setState(() {
-        running = false;
-      });
-    } else {
-      setState(() {
-        running = true;
-      });
-
-      timer = Timer.periodic(
-        const Duration(seconds: 1),
-        (t) {
-          if (!mounted) {
-            t.cancel();
-            return;
-          }
-
-          if (seconds <= 1) {
-            t.cancel();
-
-            setState(() {
-              seconds = 0;
-              running = false;
-            });
-
-            PimbiStore.record(
-              widget.longBreak
-                  ? 'Pausa longa'
-                  : 'Pausa curta',
-              widget.longBreak ? 15 : 5,
-            );
-          } else {
-            setState(() {
-              seconds--;
-            });
-          }
-        },
-      );
-    }
+    if (running) { timer?.cancel(); setState(() => running = false); return; }
+    setState(() => running = true);
+    timer = Timer.periodic(const Duration(seconds: 1), (t) async {
+      if (!mounted) { t.cancel(); return; }
+      if (seconds <= 1) {
+        t.cancel();
+        setState(() { seconds = 0; running = false; });
+        await PimbiStore.notifyTimerFinished();
+        await PimbiStore.record(widget.longBreak ? 'Pausa longa' : 'Pausa curta', (totalSeconds / 60).ceil());
+      } else { setState(() => seconds--); }
+    });
   }
 
   @override
-  void dispose() {
-    timer?.cancel();
-    super.dispose();
-  }
+  void dispose() { timer?.cancel(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
-    final clock =
-        '${(seconds ~/ 60).toString().padLeft(2, '0')}:'
-        '${(seconds % 60).toString().padLeft(2, '0')}';
-
+    final clock = '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+    final progress = totalSeconds == 0 ? 0.0 : 1 - seconds / totalSeconds;
+    final title = widget.longBreak ? 'Pausa longa' : 'Pausa curta';
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.longBreak
-              ? 'Pausa longa'
-              : 'Pausa curta',
-        ),
-        backgroundColor: Colors.white,
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                widget.longBreak ? '🌿' : '☕',
-                style: const TextStyle(fontSize: 56),
-              ),
-
-              Text(
-                widget.longBreak
-                    ? 'Pausa longa'
-                    : 'Pausa curta',
-                style: const TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 28),
-
-              SizedBox(
-                width: 230,
-                height: 230,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    const CircularProgressIndicator(
-                      value: 1,
-                      strokeWidth: 8,
-                      color: Color(0xFF35B65B),
-                      backgroundColor: Color(0xFFE7EEE7),
-                    ),
-
-                    Text(
-                      clock,
-                      style: const TextStyle(fontSize: 48),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              Text(
-                seconds == 0
-                    ? 'Pausa concluída! 🎉'
-                    : 'Relaxe um pouquinho!',
-              ),
-
-              const SizedBox(height: 24),
-
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: seconds == 0
-                      ? () => Navigator.pop(context)
-                      : _toggle,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2DAF5B),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.all(15),
-                  ),
-                  child: Text(
-                    seconds == 0
-                        ? 'Concluído'
-                        : running
-                            ? 'Pausar'
-                            : 'Iniciar pausa',
-                  ),
-                ),
-              ),
-
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text(
-                  'Voltar para o foco',
-                  style: TextStyle(color: pimbiRed),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      backgroundColor: Colors.white,
+      appBar: AppBar(title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.white, foregroundColor: const Color(0xFF252525), elevation: 0),
+      body: SafeArea(child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+        child: Column(children: [
+          const Spacer(),
+          Container(width: 76, height: 76,
+            decoration: const BoxDecoration(color: Color(0xFFFFF0EF), shape: BoxShape.circle),
+            child: Center(child: Text(widget.longBreak ? '🌿' : '☕', style: const TextStyle(fontSize: 36)))),
+          const SizedBox(height: 18),
+          Text(seconds == 0 ? 'Pausa concluída!' : 'Respire um pouquinho',
+            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: Color(0xFF292929))),
+          const SizedBox(height: 8),
+          Text(widget.longBreak ? 'Você merece esse momento para recarregar.' : 'Afaste-se um pouco da tela e descanse.',
+            textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54, fontSize: 14)),
+          const SizedBox(height: 34),
+          SizedBox(width: 250, height: 250, child: Stack(alignment: Alignment.center, children: [
+            SizedBox.expand(child: CircularProgressIndicator(value: progress, strokeWidth: 9,
+              strokeCap: StrokeCap.round, color: pimbiRed, backgroundColor: const Color(0xFFFFE4E4))),
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(clock, style: const TextStyle(fontSize: 52, fontWeight: FontWeight.w600, color: Color(0xFF252525))),
+              const SizedBox(height: 4),
+              Text(running ? 'Aproveite a pausa' : 'Tempo de descanso', style: const TextStyle(color: Colors.black45, fontSize: 13)),
+            ]),
+            Positioned(top: 0, child: Image.asset('assets/images/apple-pimbi-happy-abu.png', width: 48, height: 48,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+          ])),
+          const Spacer(),
+          SizedBox(width: double.infinity, height: 54, child: ElevatedButton.icon(
+            onPressed: seconds == 0 ? () => Navigator.pop(context) : _toggle,
+            icon: Icon(seconds == 0 ? Icons.check_rounded : running ? Icons.pause_rounded : Icons.play_arrow_rounded),
+            label: Text(seconds == 0 ? 'Concluído' : running ? 'Pausar' : 'Iniciar pausa'),
+            style: ElevatedButton.styleFrom(backgroundColor: pimbiRed, foregroundColor: Colors.white, elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)))),
+          const SizedBox(height: 10),
+          TextButton(onPressed: () => Navigator.pop(context),
+            child: const Text('Voltar para o foco', style: TextStyle(color: pimbiRed, fontWeight: FontWeight.w600))),
+        ]),
+      )),
     );
   }
 }
 
-// ======================================================
 // ESTATÍSTICAS
 // ======================================================
 
@@ -1067,6 +980,8 @@ class _PimbiSettingsPageState extends State<PimbiSettingsPage> {
 
   bool sounds = true;
   bool reminders = true;
+  String displayName = 'Olá!';
+  String? avatarUrl;
 
   @override
   void initState() {
@@ -1078,13 +993,14 @@ class _PimbiSettingsPageState extends State<PimbiSettingsPage> {
     final a = await PimbiStore.getTime('pomodoro', 25);
     final b = await PimbiStore.getTime('short', 5);
     final c = await PimbiStore.getTime('long', 15);
-
+    final soundEnabled = await PimbiStore.getSoundsEnabled();
+    Map<String, dynamic>? profile;
+    try { profile = await PimbiSupabase.getProfile(); } catch (_) {}
     if (!mounted) return;
-
     setState(() {
-      pomodoro = a;
-      short = b;
-      long = c;
+      pomodoro = a; short = b; long = c; sounds = soundEnabled;
+      displayName = (profile?['display_name'] ?? PimbiSupabase.user?.userMetadata?['full_name'] ?? 'Olá').toString();
+      avatarUrl = profile?['avatar_signed_url']?.toString();
     });
   }
 
@@ -1140,33 +1056,24 @@ class _PimbiSettingsPageState extends State<PimbiSettingsPage> {
     return ListView(
       padding: const EdgeInsets.all(18),
       children: [
-        const Card(
-          color: Color(0xFFFFF3F2),
-          child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: Colors.white,
-              child: Text('🍎'),
-            ),
-            title: Text('Olá, Pimbi!'),
-            subtitle: Text('Continue focando!'),
-          ),
-        ),
-
-        const SizedBox(height: 20),
-
         Card(
+          color: const Color(0xFFFFF3F2),
           elevation: 0,
           child: ListTile(
-            leading: const CircleAvatar(
-              backgroundColor: Color(0xFFFFE4E4),
-              child: Icon(Icons.person_outline, color: pimbiRed),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            leading: CircleAvatar(
+              radius: 27,
+              backgroundColor: Colors.white,
+              backgroundImage: avatarUrl == null ? null : NetworkImage(avatarUrl!),
+              child: avatarUrl == null ? const Text('🍎', style: TextStyle(fontSize: 25)) : null,
             ),
-            title: Text(PimbiSupabase.user?.userMetadata?['full_name']?.toString() ?? 'Meu perfil'),
-            subtitle: Text(PimbiSupabase.user?.email ?? 'Conta Pimbi'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context, MaterialPageRoute(builder: (_) => const PerfilPage()),
-            ),
+            title: Text('Olá, $displayName!', style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(PimbiSupabase.user?.email ?? 'Continue focando!'),
+            trailing: const Icon(Icons.chevron_right, color: pimbiRed),
+            onTap: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const PerfilPage()));
+              _load();
+            },
           ),
         ),
 
@@ -1238,9 +1145,8 @@ class _PimbiSettingsPageState extends State<PimbiSettingsPage> {
                 activeColor: pimbiRed,
                 value: sounds,
                 onChanged: (value) {
-                  setState(() {
-                    sounds = value;
-                  });
+                  setState(() { sounds = value; });
+                  PimbiStore.setSoundsEnabled(value);
                 },
               ),
 
