@@ -12,11 +12,23 @@ class PimbiFocusLock {
       value ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
     );
   }
+  static const MethodChannel _alertChannel = MethodChannel('pimbi/alerts');
+
   static Future<void> alert() async {
-    await HapticFeedback.heavyImpact();
-    await HapticFeedback.vibrate();
-    if (await PimbiStore.getSoundsEnabled()) {
-      await SystemSound.play(SystemSoundType.alert);
+    final soundEnabled = await PimbiStore.getSoundsEnabled();
+    try {
+      await _alertChannel.invokeMethod<void>(
+        'playFinishAlert',
+        <String, Object>{'sound': soundEnabled},
+      );
+    } on PlatformException {
+      await HapticFeedback.heavyImpact();
+      await HapticFeedback.vibrate();
+      if (soundEnabled) await SystemSound.play(SystemSoundType.alert);
+    } on MissingPluginException {
+      await HapticFeedback.heavyImpact();
+      await HapticFeedback.vibrate();
+      if (soundEnabled) await SystemSound.play(SystemSoundType.alert);
     }
   }
 }
@@ -31,10 +43,10 @@ class PimbiTimerPage extends StatefulWidget {
 class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObserver {
   Timer? ticker;
   int seconds = 1500, total = 1500, cycle = 1;
-  bool running = false, ready = false;
+  bool running = false, ready = false, finishing = false;
   DateTime? deadline;
   String get key => widget.mode == 'Curto' ? 'short' : widget.mode == 'Longo' ? 'long' : 'pomodoro';
-  String get label => key == 'short' ? 'Pausa curta' : key == 'long' ? 'Pausa longa' : 'Pomodoro';
+  String get label => key == 'short' ? 'Foco curto' : key == 'long' ? 'Foco longo' : 'Pomodoro';
   int get fallback => key == 'short' ? 5 : key == 'long' ? 15 : 25;
 
   @override
@@ -65,6 +77,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
 
   void _start() {
     if (seconds <= 0) return;
+    finishing = false;
     PimbiFocusLock.set(true);
     setState(() { running = true; deadline = DateTime.now().add(Duration(seconds: seconds)); });
     ticker?.cancel();
@@ -91,17 +104,42 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
   }
 
   Future<void> _finish() async {
-    if (!running) return;
+    if (!running || finishing) return;
+    finishing = true;
     ticker?.cancel();
-    final isPomodoro = key == 'pomodoro';
-    final longBreak = cycle >= 4;
-    final elapsed = total - seconds;
-    setState(() { running = false; deadline = null; seconds = 0; });
-    await PimbiFocusLock.alert();
 
-    await PimbiStore.record(label, (elapsed / 60).ceil());
+    final completedMode = key;
+    final longBreak = completedMode == 'long' ||
+        (completedMode == 'pomodoro' && cycle >= 4);
+    final elapsed = total;
+
+    setState(() {
+      running = false;
+      deadline = null;
+      seconds = 0;
+    });
+
+    await PimbiFocusLock.alert();
+    await PimbiStore.record(
+      completedMode == 'pomodoro'
+          ? 'Pomodoro'
+          : completedMode == 'short'
+              ? 'Foco curto'
+              : 'Foco longo',
+      (elapsed / 60).ceil(),
+    );
+
+    cycle = cycle >= 4 ? 1 : cycle + 1;
+    await PimbiStore.setCycle(cycle);
+
     if (!mounted) return;
-    if (!isPomodoro) PimbiFocusLock.set(false);
+    PimbiFocusLock.set(false);
+
+    final completionTitle = completedMode == 'pomodoro'
+        ? 'Pomodoro concluído! 🎉'
+        : completedMode == 'short'
+            ? 'Foco curto concluído! 🎉'
+            : 'Foco longo concluído! 🎉';
 
     showDialog<void>(
       context: context,
@@ -109,39 +147,50 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset('assets/images/apple-pimbi-bracinhos.png', height: 100,
-            errorBuilder: (_, __, ___) => const Text('🍎', style: TextStyle(fontSize: 60))),
+          Image.asset(
+            'assets/images/apple-pimbi-bracinhos.png',
+            height: 100,
+            errorBuilder: (_, __, ___) => const Text('🍎', style: TextStyle(fontSize: 60)),
+          ),
           const SizedBox(height: 10),
-          Text(isPomodoro ? 'Pomodoro concluído! 🎉' : 'Pausa finalizada!',
+          Text(completionTitle,
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 19)),
           const SizedBox(height: 8),
-          Text(isPomodoro ? 'Hora de fazer uma pausa.' : 'Pronto para voltar ao foco?', textAlign: TextAlign.center),
+          Text(
+            longBreak
+                ? 'Você completou 4 ciclos. Hora de uma pausa longa!'
+                : 'Hora de fazer uma pausa.',
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 18),
           Text('Tempo registrado: ${(elapsed / 60).ceil()} min'),
           const SizedBox(height: 14),
-          SizedBox(width: double.infinity, child: ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: pimbiRed, foregroundColor: Colors.white),
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              if (isPomodoro) {
-                cycle = cycle >= 4 ? 1 : cycle + 1;
-                PimbiStore.setCycle(cycle);
-                setState(() => seconds = total);
-                PimbiFocusLock.set(false);
-                Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => PimbiBreakPage(longBreak: longBreak),
-                ));
-              } else {
-                setState(() => seconds = total);
-              }
-            },
-            child: Text(isPomodoro ? 'Iniciar pausa' : 'Concluído'),
-          )),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: pimbiRed,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                if (mounted) {
+                  setState(() => seconds = total);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PimbiBreakPage(longBreak: longBreak),
+                    ),
+                  );
+                }
+              },
+              child: const Text('Iniciar pausa'),
+            ),
+          ),
         ]),
       ),
     );
   }
-
   void _abandon() {
     ticker?.cancel();
     PimbiFocusLock.set(false);
