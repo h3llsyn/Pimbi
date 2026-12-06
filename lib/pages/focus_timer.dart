@@ -65,7 +65,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
 
   void _tick() {
     if (!running || deadline == null) return;
-    final left = deadline!.difference(DateTime.now()).inSeconds;
+    final left = (deadline!.difference(DateTime.now()).inMilliseconds / 1000).ceil();
     if (left <= 0) {
       _finish();
     } else if (mounted) {
@@ -77,7 +77,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
     if (!running) return;
     final end = deadline;
     ticker?.cancel();
-    if (end != null) seconds = end.difference(DateTime.now()).inSeconds.clamp(0, total);
+    if (end != null) seconds = (end.difference(DateTime.now()).inMilliseconds / 1000).ceil().clamp(0, total);
     setState(() { running = false; deadline = null; });
   }
 
