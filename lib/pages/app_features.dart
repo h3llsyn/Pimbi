@@ -540,18 +540,23 @@ class _PimbiTimerPageState extends State<PimbiTimerPage>
                 _abandon,
               ),
 
-              FloatingActionButton.large(
-                heroTag: 'pimbi_timer_$key',
-                backgroundColor: running
-                    ? pimbiRed
-                    : const Color(0xFF28B65B),
-                foregroundColor: Colors.white,
-                onPressed: running ? _pause : _start,
-                child: Icon(
-                  running
-                      ? Icons.pause_rounded
-                      : Icons.play_arrow_rounded,
-                  size: 42,
+              SizedBox(
+                width: 62,
+                height: 62,
+                child: FloatingActionButton(
+                  heroTag: 'pimbi_timer_$key',
+                  backgroundColor: running
+                      ? pimbiRed
+                      : const Color(0xFF28B65B),
+                  foregroundColor: Colors.white,
+                  elevation: 2,
+                  onPressed: running ? _pause : _start,
+                  child: Icon(
+                    running
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                    size: 30,
+                  ),
                 ),
               ),
 
@@ -677,13 +682,41 @@ class _PimbiBreakPageState extends State<PimbiBreakPage> {
               errorBuilder: (_, __, ___) => const SizedBox.shrink())),
           ])),
           const Spacer(),
-          SizedBox(width: double.infinity, height: 54, child: ElevatedButton.icon(
-            onPressed: seconds == 0 ? () => Navigator.pop(context) : _toggle,
-            icon: Icon(seconds == 0 ? Icons.check_rounded : running ? Icons.pause_rounded : Icons.play_arrow_rounded),
-            label: Text(seconds == 0 ? 'Concluído' : running ? 'Pausar' : 'Iniciar pausa'),
-            style: ElevatedButton.styleFrom(backgroundColor: pimbiRed, foregroundColor: Colors.white, elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)))),
+          SizedBox(
+            width: 190,
+            height: 50,
+            child: ElevatedButton.icon(
+              onPressed: seconds == 0 ? () => Navigator.pop(context) : _toggle,
+              icon: Icon(
+                seconds == 0
+                    ? Icons.check_rounded
+                    : running
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                size: 20,
+              ),
+              label: Text(
+                seconds == 0
+                    ? 'Concluído'
+                    : running
+                        ? 'Pausar'
+                        : 'Iniciar pausa',
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: pimbiRed,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 10),
           TextButton(onPressed: () => Navigator.pop(context),
             child: const Text('Voltar para o foco', style: TextStyle(color: pimbiRed, fontWeight: FontWeight.w600))),
