@@ -65,6 +65,9 @@ alter table public.user_settings enable row level security;
 drop policy if exists "Users can read own profile" on public.profiles;
 create policy "Users can read own profile" on public.profiles
   for select to authenticated using ((select auth.uid()) = id);
+drop policy if exists "Users can insert own profile" on public.profiles;
+create policy "Users can insert own profile" on public.profiles
+  for insert to authenticated with check ((select auth.uid()) = id);
 drop policy if exists "Users can update own profile" on public.profiles;
 create policy "Users can update own profile" on public.profiles
   for update to authenticated using ((select auth.uid()) = id)
