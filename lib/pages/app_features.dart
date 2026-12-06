@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pimbi/services/supabase_service.dart';
 
 const pimbiRed = Color(0xFFFF2028);
 
@@ -13,13 +14,16 @@ const pimbiRed = Color(0xFFFF2028);
 
 class PimbiStore {
   static Future<List<Map<String, dynamic>>> history() async {
+    if (PimbiSupabase.isSignedIn) {
+      try {
+        return await PimbiSupabase.history();
+      } catch (_) {
+        // Keep the app usable offline using the local cache.
+      }
+    }
     final prefs = await SharedPreferences.getInstance();
-
     try {
-      final decoded = jsonDecode(
-        prefs.getString('pimbi_history') ?? '[]',
-      ) as List;
-
+      final decoded = jsonDecode(prefs.getString('pimbi_history') ?? '[]') as List;
       return decoded.cast<Map<String, dynamic>>();
     } catch (_) {
       return [];
@@ -28,36 +32,60 @@ class PimbiStore {
 
   static Future<void> record(String type, int minutes) async {
     final prefs = await SharedPreferences.getInstance();
-    final items = await history();
-
-    items.insert(0, {
+    final items = await _localHistory();
+    final entry = {
       'type': type,
       'minutes': minutes,
       'date': DateTime.now().toIso8601String(),
-    });
+    };
+    items.insert(0, entry);
+    await prefs.setString('pimbi_history', jsonEncode(items.take(300).toList()));
 
-    await prefs.setString(
-      'pimbi_history',
-      jsonEncode(items.take(300).toList()),
-    );
+    if (PimbiSupabase.isSignedIn) {
+      try {
+        await PimbiSupabase.recordSession(type, minutes);
+      } catch (_) {
+        // The local copy remains available if the connection is interrupted.
+      }
+    }
   }
 
-  static Future<int> getTime(
-    String key,
-    int fallback,
-  ) async {
+  static Future<List<Map<String, dynamic>>> _localHistory() async {
     final prefs = await SharedPreferences.getInstance();
+    try {
+      final decoded = jsonDecode(prefs.getString('pimbi_history') ?? '[]') as List;
+      return decoded.cast<Map<String, dynamic>>();
+    } catch (_) {
+      return [];
+    }
+  }
 
+  static Future<int> getTime(String key, int fallback) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (PimbiSupabase.isSignedIn) {
+      try {
+        final cloudValue = await PimbiSupabase.getTimerMinutes(key);
+        if (cloudValue != null) {
+          await prefs.setInt('pimbi_$key', cloudValue);
+          return cloudValue;
+        }
+      } catch (_) {
+        // Use the last locally saved value while offline.
+      }
+    }
     return prefs.getInt('pimbi_$key') ?? fallback;
   }
 
-  static Future<void> setTime(
-    String key,
-    int value,
-  ) async {
+  static Future<void> setTime(String key, int value) async {
     final prefs = await SharedPreferences.getInstance();
-
     await prefs.setInt('pimbi_$key', value);
+    if (PimbiSupabase.isSignedIn) {
+      try {
+        await PimbiSupabase.setTimerMinutes(key, value);
+      } catch (_) {
+        // The local value is retained and can be used offline.
+      }
+    }
   }
 }
 
