@@ -18,6 +18,7 @@ class PimbiSupabase {
       email: email.trim(),
       password: password,
       data: {'full_name': name.trim()},
+      emailRedirectTo: 'pimbi://login-callback/',
     );
   }
 
