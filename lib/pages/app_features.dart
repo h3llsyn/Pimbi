@@ -204,8 +204,8 @@ class _PimbiTimerPageState extends State<PimbiTimerPage>
   }
 
   String get label {
-    if (key == 'short') return 'Pausa curta';
-    if (key == 'long') return 'Pausa longa';
+    if (key == 'short') return 'Foco curto';
+    if (key == 'long') return 'Foco longo';
     return 'Pomodoro';
   }
 
@@ -749,7 +749,8 @@ class _PimbiStatsPageState extends State<PimbiStatsPage> {
     }).toList();
 
     final focusSessions = data
-        .where((item) => item['type']?.toString() == 'Pomodoro')
+        .where((item) => const ['Pomodoro', 'Foco curto', 'Foco longo']
+            .contains(item['type']?.toString()))
         .toList();
     final focused = focusSessions.fold<int>(
       0,
