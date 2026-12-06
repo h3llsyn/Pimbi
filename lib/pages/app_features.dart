@@ -685,8 +685,14 @@ class PimbiStatsPage extends StatefulWidget {
 
 class _PimbiStatsPageState extends State<PimbiStatsPage> {
   List<Map<String, dynamic>> items = [];
-
   String period = 'Dia';
+
+  DateTime? _sessionDate(Map<String, dynamic> item) {
+    final raw = item['date']?.toString();
+    if (raw == null || raw.isEmpty) return null;
+    final parsed = DateTime.tryParse(raw);
+    return parsed?.toLocal();
+  }
 
   @override
   void initState() {
@@ -696,52 +702,52 @@ class _PimbiStatsPageState extends State<PimbiStatsPage> {
 
   Future<void> _load() async {
     final history = await PimbiStore.history();
-
-    if (mounted) {
-      setState(() {
-        items = history;
-      });
-    }
+    if (mounted) setState(() => items = history);
   }
 
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final weekStart = today.subtract(Duration(days: today.weekday - 1));
+    final monthStart = DateTime(now.year, now.month, 1);
+    final nextPeriodStart = period == 'Dia'
+        ? today.add(const Duration(days: 1))
+        : period == 'Semana'
+            ? weekStart.add(const Duration(days: 7))
+            : DateTime(now.year, now.month + 1, 1);
+    final periodStart = period == 'Dia'
+        ? today
+        : period == 'Semana'
+            ? weekStart
+            : monthStart;
 
     final data = items.where((item) {
-      final date = DateTime.tryParse(
-        item['date'].toString(),
-      );
-
-      if (date == null) return false;
-
-      if (period == 'Dia') {
-        return date.year == now.year &&
-            date.month == now.month &&
-            date.day == now.day;
-      }
-
-      if (period == 'Semana') {
-        final difference = now.difference(date).inDays;
-
-        return difference >= 0 && difference < 7;
-      }
-
-      return date.year == now.year &&
-          date.month == now.month;
+      final date = _sessionDate(item);
+      return date != null &&
+          !date.isBefore(periodStart) &&
+          date.isBefore(nextPeriodStart);
     }).toList();
 
-    final focused = data
-        .where((item) => item['type'] == 'Pomodoro')
-        .fold<int>(
-          0,
-          (total, item) =>
-              total + (item['minutes'] as num).toInt(),
-        );
+    final focusSessions = data
+        .where((item) => item['type']?.toString() == 'Pomodoro')
+        .toList();
+    final focused = focusSessions.fold<int>(
+      0,
+      (total, item) => total + ((item['minutes'] as num?)?.toInt() ?? 0),
+    );
+    final cycles = focusSessions.length;
 
-    final cycles = data
-        .where((item) => item['type'] == 'Pomodoro')
-        .length;
+    const labels = ['00h', '04h', '08h', '12h', '16h', '20h'];
+    final counts = List<int>.generate(6, (index) {
+      return focusSessions.where((item) {
+        final date = _sessionDate(item);
+        if (date == null) return false;
+        return date.hour >= index * 4 && date.hour < (index + 1) * 4;
+      }).length;
+    });
+    final maxCount = counts.fold<int>(0, (maxValue, value) =>
+        value > maxValue ? value : maxValue);
 
     return RefreshIndicator(
       color: pimbiRed,
@@ -751,38 +757,30 @@ class _PimbiStatsPageState extends State<PimbiStatsPage> {
         children: [
           SegmentedButton<String>(
             segments: const [
-              ButtonSegment(
-                value: 'Dia',
-                label: Text('Dia'),
-              ),
-              ButtonSegment(
-                value: 'Semana',
-                label: Text('Semana'),
-              ),
-              ButtonSegment(
-                value: 'Mês',
-                label: Text('Mês'),
-              ),
+              ButtonSegment(value: 'Dia', label: Text('Dia')),
+              ButtonSegment(value: 'Semana', label: Text('Semana')),
+              ButtonSegment(value: 'Mês', label: Text('Mês')),
             ],
             selected: {period},
             onSelectionChanged: (value) {
-              setState(() {
-                period = value.first;
-              });
+              if (value.isEmpty) return;
+              setState(() => period = value.first);
             },
           ),
-
-          const SizedBox(height: 24),
-
-          const Text(
-            'Visão geral',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
+          const SizedBox(height: 12),
+          Center(
+            child: Text(
+              period == 'Dia'
+                  ? 'Hoje · ${_formatDate(today)}'
+                  : period == 'Semana'
+                      ? '${_formatDate(weekStart)} – ${_formatDate(weekStart.add(const Duration(days: 6)))}'
+                      : '${_monthName(now.month)} de ${now.year}',
+              style: const TextStyle(color: Colors.black54, fontSize: 12),
             ),
           ),
-
+          const SizedBox(height: 24),
+          const Text('Visão geral', style: TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
-
           Row(
             children: [
               _metric('Ciclos', cycles.toString()),
@@ -792,41 +790,29 @@ class _PimbiStatsPageState extends State<PimbiStatsPage> {
               _metric('Sessões', data.length.toString()),
             ],
           ),
-
           const SizedBox(height: 30),
-
+          const Text('Foco por horário', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
           const Text(
-            'Foco por horário',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-            ),
+            'Horário local · apenas sessões de Pomodoro',
+            style: TextStyle(color: Colors.black54, fontSize: 11),
           ),
-
           const SizedBox(height: 16),
-
           SizedBox(
             height: 170,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: List.generate(6, (index) {
-                final count = data.where((item) {
-                  final date = DateTime.tryParse(
-                    item['date'].toString(),
-                  );
-
-                  return date != null &&
-                      date.hour >= index * 4 &&
-                      date.hour < (index + 1) * 4;
-                }).length;
-
-                final height = (count * 30)
-                    .clamp(5, 120)
-                    .toDouble();
-
+                final count = counts[index];
+                final height = maxCount == 0
+                    ? 5.0
+                    : (count / maxCount * 120).clamp(5.0, 120.0);
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
+                    Text(count.toString(), style: const TextStyle(fontSize: 10)),
+                    const SizedBox(height: 4),
                     Container(
                       width: 25,
                       height: height,
@@ -835,55 +821,51 @@ class _PimbiStatsPageState extends State<PimbiStatsPage> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                     ),
-
                     const SizedBox(height: 7),
-
-                    Text(
-                      [
-                        '06h',
-                        '09h',
-                        '12h',
-                        '15h',
-                        '18h',
-                        '21h',
-                      ][index],
-                      style: const TextStyle(fontSize: 10),
-                    ),
+                    Text(labels[index], style: const TextStyle(fontSize: 10)),
                   ],
                 );
               }),
             ),
           ),
+          if (data.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Center(
+                child: Text(
+                  'Nenhuma sessão neste período ainda.',
+                  style: TextStyle(color: Colors.black54),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
+
+  String _formatDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}';
+
+  String _monthName(int month) => const [
+    'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+    'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  ][month - 1];
 
   Widget _metric(String title, String value) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          border: Border.all(
-            color: const Color(0xFFEEEEEE),
-          ),
+          border: Border.all(color: const Color(0xFFEEEEEE)),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 10),
-            ),
-
+            Text(title, style: const TextStyle(fontSize: 10)),
             const SizedBox(height: 8),
-
             Text(
               value,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -951,10 +933,7 @@ class _PimbiHistoryPageState extends State<PimbiHistoryPage> {
           : ListView(
               padding: const EdgeInsets.all(18),
               children: items.map((item) {
-                final date = DateTime.tryParse(
-                      item['date'].toString(),
-                    ) ??
-                    DateTime.now();
+                final date = DateTime.tryParse(item['date'].toString())?.toLocal() ?? DateTime.now();
 
                 final now = DateTime.now();
 
