@@ -63,12 +63,9 @@ class _CadastrarPageState extends State<CadastrarPage> {
           context, '/inicio', (route) => false, arguments: true,
         );
       } else {
-        showAppNotification(
-          context,
-          type: NotificationType.success,
-          message: 'Conta criada! Confira seu e-mail para confirmar o cadastro.',
+        Navigator.pushNamedAndRemoveUntil(
+          context, '/login', (route) => false, arguments: true,
         );
-        Navigator.pop(context);
       }
     } on AuthException catch (error) {
       if (!mounted) return;
