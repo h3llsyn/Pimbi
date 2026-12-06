@@ -41,8 +41,13 @@ class PimbiSupabase {
   static Future<Map<String, dynamic>?> getProfile() async {
     final current = user;
     if (current == null) return null;
-    final profile = await client.from('profiles').select().eq('id', current.id).maybeSingle();
-    if (profile == null) return null;
+    var profile = await client.from('profiles').select().eq('id', current.id).maybeSingle();
+    if (profile == null) {
+      profile = await client.from('profiles').upsert({
+        'id': current.id,
+        'display_name': current.userMetadata?['full_name']?.toString() ?? '',
+      }).select().single();
+    }
     final path = profile['avatar_url']?.toString();
     if (path != null && path.isNotEmpty) {
       try {
