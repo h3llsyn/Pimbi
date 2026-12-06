@@ -212,8 +212,10 @@ class _PimbiBreakPageState extends State<PimbiBreakPage> {
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final minutes = prefs.getInt('pimbi_${widget.longBreak ? 'long' : 'short'}') ?? (widget.longBreak ? 15 : 5);
+    final minutes = await PimbiStore.getTime(
+      widget.longBreak ? 'long' : 'short',
+      widget.longBreak ? 15 : 5,
+    );
     if (mounted) setState(() => seconds = minutes * 60);
   }
 
@@ -232,7 +234,11 @@ class _PimbiBreakPageState extends State<PimbiBreakPage> {
         t.cancel();
         setState(() { seconds = 0; running = false; });
         await PimbiFocusLock.alert();
-        await PimbiStore.record(widget.longBreak ? 'Pausa longa' : 'Pausa curta', widget.longBreak ? 15 : 5);
+        final configuredMinutes = widget.longBreak ? (seconds ~/ 60) : (seconds ~/ 60);
+        await PimbiStore.record(
+          widget.longBreak ? 'Pausa longa' : 'Pausa curta',
+          configuredMinutes > 0 ? configuredMinutes : (widget.longBreak ? 15 : 5),
+        );
         PimbiFocusLock.set(false);
         if (mounted) setState(() {});
       } else {
