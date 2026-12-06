@@ -14,6 +14,8 @@ const pimbiRed = Color(0xFFFF2028);
 // ======================================================
 
 class PimbiStore {
+  static final ValueNotifier<int> cycleNotifier = ValueNotifier<int>(1);
+
   static Future<List<Map<String, dynamic>>> history() async {
     if (PimbiSupabase.isSignedIn) {
       try {
@@ -89,13 +91,17 @@ class PimbiStore {
   static Future<int> getCycle() async {
     final prefs = await SharedPreferences.getInstance();
     final userId = PimbiSupabase.user?.id ?? 'guest';
-    return (prefs.getInt('pimbi_cycle_$userId') ?? 1).clamp(1, 4);
+    final value = (prefs.getInt('pimbi_cycle_$userId') ?? 1).clamp(1, 4);
+    cycleNotifier.value = value;
+    return value;
   }
 
   static Future<void> setCycle(int value) async {
     final prefs = await SharedPreferences.getInstance();
     final userId = PimbiSupabase.user?.id ?? 'guest';
-    await prefs.setInt('pimbi_cycle_$userId', value.clamp(1, 4));
+    final nextValue = value.clamp(1, 4);
+    await prefs.setInt('pimbi_cycle_$userId', nextValue);
+    cycleNotifier.value = nextValue;
   }
 
   static Future<bool> getSoundsEnabled() async {
