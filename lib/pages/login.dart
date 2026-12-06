@@ -1,4 +1,3 @@
-import 'package:pimbi/services/dados_mock.dart';
 import 'package:pimbi/pages/recuperarSenha.dart';
 import 'package:flutter/material.dart';
 import 'package:pimbi/components/authHeader.dart';
@@ -6,6 +5,8 @@ import 'package:pimbi/components/button.dart';
 import 'package:pimbi/components/customTextForm.dart';
 import 'package:pimbi/pages/cadastrar.dart';
 import 'package:pimbi/components/app_notification.dart';
+import 'package:pimbi/services/supabase_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -17,6 +18,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _senhaController = TextEditingController();
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -25,68 +27,41 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _entrar() {
+  Future<void> _entrar() async {
     final email = _emailController.text.trim();
     final senha = _senhaController.text;
 
-    if (email.isEmpty) {
-      showAppNotification(
-        context,
-        type: NotificationType.error,
-        message: "Digite seu e-mail",
-      );
+    if (email.isEmpty || !email.contains('@') || !email.contains('.')) {
+      showAppNotification(context, type: NotificationType.error,
+          message: 'Digite um e-mail válido');
       return;
     }
-
-    if (!email.contains('@') || !email.contains('.')) {
-      showAppNotification(
-        context,
-        type: NotificationType.error,
-        message: "Digite um e-mail válido",
-      );
-      return;
-    }
-
-    if (senha.isEmpty) {
-      showAppNotification(
-        context,
-        type: NotificationType.error,
-        message: "Digite sua senha",
-      );
-      return;
-    }
-
     if (senha.length < 6) {
-      showAppNotification(
-        context,
-        type: NotificationType.error,
-        message: "A senha deve ter pelo menos 6 caracteres",
-      );
+      showAppNotification(context, type: NotificationType.error,
+          message: 'A senha deve ter pelo menos 6 caracteres');
       return;
     }
 
-    // Busca o usuário correspondente na lista mockada
-    final usuarioEncontrado = usuariosMockados.firstWhere(
-      (user) => user['email'] == email && user['senha'] == senha,
-      orElse: () => {},
-    );
-
-    if (usuarioEncontrado.isEmpty) {
-      showAppNotification(
-        context,
-        type: NotificationType.error,
-        message: "E-mail ou senha incorretos",
+    setState(() => _loading = true);
+    try {
+      await PimbiSupabase.signIn(email: email, password: senha);
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(
+        context, '/inicio', (route) => false, arguments: true,
       );
-      return;
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      final message = error.message.toLowerCase().contains('email not confirmed')
+          ? 'Confirme seu e-mail antes de entrar.'
+          : 'E-mail ou senha incorretos.';
+      showAppNotification(context, type: NotificationType.error, message: message);
+    } catch (_) {
+      if (!mounted) return;
+      showAppNotification(context, type: NotificationType.error,
+          message: 'Não foi possível entrar. Verifique sua conexão.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
-
-    // Redireciona para a tela inicial
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      '/inicio',
-      (route) => false,
-      arguments: true,
-    );
   }
 
   bool _notificacaoMostrada = false;
@@ -142,8 +117,8 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 24),
               Button(
-                label: "Entrar",
-                onPressed: _entrar,
+                label: _loading ? "Entrando..." : "Entrar",
+                onPressed: _loading ? null : _entrar,
               ),
               TextButton(
                 onPressed: () {
