@@ -15,7 +15,6 @@ class PerfilPage extends StatefulWidget {
 class _PerfilPageState extends State<PerfilPage> {
   final _nameController = TextEditingController();
   final _picker = ImagePicker();
-  Map<String, dynamic>? _profile;
   String? _photoUrl;
   bool _loading = true;
   bool _saving = false;
@@ -37,7 +36,6 @@ class _PerfilPageState extends State<PerfilPage> {
       final profile = await PimbiSupabase.getProfile();
       if (!mounted) return;
       setState(() {
-        _profile = profile;
         _nameController.text = profile?['display_name']?.toString() ?? '';
         _photoUrl = profile?['avatar_signed_url']?.toString();
         _loading = false;
@@ -155,14 +153,13 @@ class _PerfilPageState extends State<PerfilPage> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                TextField(
-                  readOnly: true,
-                  controller: TextEditingController(text: email),
+                InputDecorator(
                   decoration: const InputDecoration(
                     labelText: 'E-mail',
                     prefixIcon: Icon(Icons.email_outlined),
                     border: OutlineInputBorder(),
                   ),
+                  child: Text(email),
                 ),
                 const SizedBox(height: 22),
                 ElevatedButton(
