@@ -1,9 +1,10 @@
 import 'package:pimbi/components/app_notification.dart';
-import 'package:pimbi/services/dados_mock.dart';
 import 'package:flutter/material.dart';
 import 'package:pimbi/components/authHeader.dart';
 import 'package:pimbi/components/button.dart';
 import 'package:pimbi/components/customTextForm.dart';
+import 'package:pimbi/services/supabase_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CadastrarPage extends StatefulWidget {
   const CadastrarPage({super.key});
@@ -17,6 +18,7 @@ class _CadastrarPageState extends State<CadastrarPage> {
   final _emailController = TextEditingController();
   final _senhaController = TextEditingController();
   final _confirmarSenhaController = TextEditingController();
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -34,92 +36,53 @@ class _CadastrarPageState extends State<CadastrarPage> {
     final confirmarSenha = _confirmarSenhaController.text;
 
     if (nome.isEmpty) {
-      showAppNotification(
-        context,
-        type: NotificationType.error,
-        message: "Digite seu nome",
-      );
+      showAppNotification(context, type: NotificationType.error, message: 'Digite seu nome');
       return;
     }
-
-    if (email.isEmpty) {
-      showAppNotification(
-        context,
-        type: NotificationType.error,
-        message: "Digite seu e-mail",
-      );
-      return;
-    }
-
     if (!email.contains('@') || !email.contains('.')) {
-      showAppNotification(
-        context,
-        type: NotificationType.error,
-        message: "Digite um e-mail válido",
-      );
+      showAppNotification(context, type: NotificationType.error, message: 'Digite um e-mail válido');
       return;
     }
-
-    if (senha.isEmpty) {
-      showAppNotification(
-        context,
-        type: NotificationType.error,
-        message: "Digite sua senha",
-      );
-      return;
-    }
-
     if (senha.length < 6) {
-      showAppNotification(
-        context,
-        type: NotificationType.error,
-        message: "A senha deve ter pelo menos 6 caracteres",
-      );
+      showAppNotification(context, type: NotificationType.error, message: 'A senha deve ter pelo menos 6 caracteres');
       return;
     }
-
-    if (confirmarSenha.isEmpty) {
-      showAppNotification(
-        context,
-        type: NotificationType.error,
-        message: "Confirme sua senha",
-      );
-      return;
-    }
-
     if (senha != confirmarSenha) {
-      showAppNotification(
-        context,
-        type: NotificationType.error,
-        message: "As senhas não coincidem",
-      );
+      showAppNotification(context, type: NotificationType.error, message: 'As senhas não coincidem');
       return;
     }
 
-    // Verifica se o e-mail já está cadastrado na lista mockada
-    final emailExiste = usuariosMockados.any((user) => user['email'] == email);
-    if (emailExiste) {
-      showAppNotification(
-        context,
-        type: NotificationType.error,
-        message: "Este e-mail já está cadastrado",
+    setState(() => _loading = true);
+    try {
+      final response = await PimbiSupabase.signUp(
+        name: nome, email: email, password: senha,
       );
-      return;
+      if (!mounted) return;
+      if (response.session != null) {
+        Navigator.pushNamedAndRemoveUntil(
+          context, '/inicio', (route) => false, arguments: true,
+        );
+      } else {
+        showAppNotification(
+          context,
+          type: NotificationType.success,
+          message: 'Conta criada! Confira seu e-mail para confirmar o cadastro.',
+        );
+        Navigator.pop(context);
+      }
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      final message = error.message.toLowerCase().contains('already registered')
+          ? 'Este e-mail já está cadastrado.'
+          : error.message;
+      showAppNotification(context, type: NotificationType.error, message: message);
+    } catch (_) {
+      if (!mounted) return;
+      showAppNotification(context, type: NotificationType.error,
+          message: 'Não foi possível criar sua conta. Verifique sua conexão.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
-
-    // Adiciona o novo usuário na lista mockada
-    usuariosMockados.add({
-      'nome': nome,
-      'email': email,
-      'senha': senha,
-    });
-
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      '/login',
-      (route) => false,
-      arguments: true,
-    );
   }
 
   @override
@@ -163,8 +126,8 @@ class _CadastrarPageState extends State<CadastrarPage> {
               ),
               const SizedBox(height: 20),
               Button(
-                label: "Cadastrar",
-                onPressed: _cadastrar,
+                label: _loading ? "Cadastrando..." : "Cadastrar",
+                onPressed: _loading ? null : _cadastrar,
               ),
               const SizedBox(height: 16),
               Row(
