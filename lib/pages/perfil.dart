@@ -36,7 +36,13 @@ class _PerfilPageState extends State<PerfilPage> {
       final profile = await PimbiSupabase.getProfile();
       if (!mounted) return;
       setState(() {
-        _nameController.text = profile?['display_name']?.toString() ?? '';
+        final savedName = profile?['display_name']?.toString().trim() ?? '';
+        final authName = PimbiSupabase.user?.userMetadata?['full_name']?.toString().trim() ?? '';
+        _nameController.text = savedName.isNotEmpty
+            ? savedName
+            : authName.isNotEmpty
+                ? authName
+                : (PimbiSupabase.user?.email?.split('@').first ?? '');
         _photoUrl = profile?['avatar_signed_url']?.toString();
         _loading = false;
       });
