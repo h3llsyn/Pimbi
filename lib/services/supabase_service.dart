@@ -40,7 +40,18 @@ class PimbiSupabase {
   static Future<Map<String, dynamic>?> getProfile() async {
     final current = user;
     if (current == null) return null;
-    return await client.from('profiles').select().eq('id', current.id).maybeSingle();
+    final profile = await client.from('profiles').select().eq('id', current.id).maybeSingle();
+    if (profile == null) return null;
+    final path = profile['avatar_url']?.toString();
+    if (path != null && path.isNotEmpty) {
+      try {
+        profile['avatar_signed_url'] = await client.storage
+            .from('profile-photos').createSignedUrl(path, 60 * 60);
+      } catch (_) {
+        profile['avatar_signed_url'] = null;
+      }
+    }
+    return profile;
   }
 
   static Future<void> updateProfile({required String displayName}) async {
@@ -74,10 +85,10 @@ class PimbiSupabase {
       bytes,
       fileOptions: FileOptions(upsert: true, contentType: contentType),
     );
-    final url = await client.storage.from('profile-photos').createSignedUrl(path, 60 * 60 * 24 * 365);
+    final url = await client.storage.from('profile-photos').createSignedUrl(path, 60 * 60);
     await client.from('profiles').upsert({
       'id': current.id,
-      'avatar_url': url,
+      'avatar_url': path,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     });
     return url;
