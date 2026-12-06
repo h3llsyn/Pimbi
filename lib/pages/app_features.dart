@@ -97,9 +97,10 @@ class PimbiStore {
   }
 
   static Future<void> notifyTimerFinished() async {
-    if (!await getSoundsEnabled()) return;
     await HapticFeedback.vibrate();
-    await SystemSound.play(SystemSoundType.alert);
+    if (await getSoundsEnabled()) {
+      await SystemSound.play(SystemSoundType.alert);
+    }
   }
 
   static Future<void> setTime(String key, int value) async {
