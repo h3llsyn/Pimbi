@@ -245,11 +245,11 @@ class _PimbiTimerPageState extends State<PimbiTimerPage>
     });
   }
 
-  Future<void> _finish() async {
+  Future<void> _finish({bool notify = true}) async {
     if (!running) return;
 
     ticker?.cancel();
-    await PimbiStore.notifyTimerFinished();
+    if (notify) await PimbiStore.notifyTimerFinished();
 
     final focus = key == 'pomodoro';
     final longBreak = cycle >= 4;
@@ -502,7 +502,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage>
                 'Pular',
                 () {
                   if (running) {
-                    _finish();
+                    _finish(notify: false);
                   }
                 },
               ),
