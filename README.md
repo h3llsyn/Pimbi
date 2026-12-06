@@ -1,236 +1,180 @@
-# 🍎 pimbi
+# 🍎 Pimbi
 
-Um aplicativo de produtividade baseado na técnica Pomodoro.
-Desenvolvido em Flutter para ajudar usuários a manterem o foco, criarem hábitos produtivos e acompanharem sua evolução de forma simples e intuitiva.
-  
----
+**Foque. Trabalhe. Conquiste.**
 
-# ✨ Sobre o projeto
+O **Pimbi** é um aplicativo de foco e produtividade para Android, desenvolvido em Flutter e baseado na técnica Pomodoro. Ele ajuda a organizar períodos de concentração e descanso, acompanhar sessões concluídas e manter uma rotina mais leve — com a companhia de uma maçãzinha chamada Pimbi. 🍎
 
-O **pimbi** é um aplicativo mobile de produtividade inspirado na técnica **Pomodoro**, desenvolvido em **Flutter** como parte do meu processo de aprendizado em desenvolvimento mobile.
-
-Seu objetivo é tornar sessões de estudo, trabalho e concentração mais organizadas, dividindo o tempo em ciclos de foco e pausas, além de permitir que o usuário acompanhe seu progresso ao longo do tempo.
-
-A identidade visual do projeto gira em torno do mascote **pimbi**, uma maçã simpática inspirada no tomate da técnica Pomodoro, trazendo uma experiência leve, amigável e motivadora.
+> Projeto em desenvolvimento. Funcionalidades, telas e estrutura podem mudar conforme a evolução do aplicativo.
 
 ---
 
-# 📱 Funcionalidades da versão 1.0
+## ✨ O que o Pimbi oferece
 
-## 🚀 Onboarding
+### ⏱️ Foco e pausas
+- Timer Pomodoro com controles para iniciar, pausar, abandonar e avançar a sessão.
+- Pausas curtas e longas.
+- Ciclos de foco acompanhados durante a rotina.
+- Duração dos timers personalizável nas configurações.
+- Som próprio do Pimbi ao concluir os timers.
 
-Apresentação inicial explicando:
+### 📊 Acompanhamento
+- Histórico de sessões realizadas.
+- Estatísticas de produtividade e tempo dedicado ao foco.
+- Organização das sessões por período.
 
-- Como funciona o método Pomodoro
-- Como acompanhar seu progresso
-- Como criar uma rotina de estudos mais produtiva
+### 👤 Conta e perfil
+- Cadastro e login com e-mail e senha.
+- Recuperação de senha.
+- Perfil com nome, e-mail e foto.
+- Dados da conta e sessões associados ao usuário.
 
----
-
-## 🔐 Login e Cadastro
-
-- Cadastro de usuários
-- Login
-- Autenticação
-
----
-
-## 🍅 Timer Pomodoro
-
-- Temporizador de foco
-- Pausa curta
-- Pausa longa
-- Iniciar sessão
-- Pausar
-- Reiniciar
-- Pular ciclo
+### ⚙️ Preferências
+- Configuração do tempo de Pomodoro.
+- Configuração das pausas curta e longa.
+- Preferências do aplicativo e sons.
 
 ---
 
-## 📊 Estatísticas
+## 🎨 Identidade visual
 
-Visualização do desempenho através de:
+A interface do Pimbi combina:
+- Vermelho como cor principal.
+- Fundos claros e detalhes em tons suaves.
+- Cartões arredondados e componentes simples.
+- Tipografia Inter.
+- Mascote Pimbi e ilustrações próprias.
 
-- Tempo focado
-- Ciclos concluídos
-- Melhor sequência
-- Gráficos diário, semanal e mensal
-
----
-
-## 📜 Histórico
-
-Registro completo das sessões realizadas.
+A proposta é deixar a experiência acolhedora e direta, sem tirar a atenção do que importa: manter o foco.
 
 ---
 
-## 👤 Perfil
+## 🧰 Tecnologias
 
-Área do usuário contendo:
-
-- Avatar
-- Nome
-- E-mail
-- Horas focadas
-- Ciclos concluídos
-- Sequência atual
-- Acesso às configurações
-
----
-
-## ⚙️ Configurações
-
-Personalização do aplicativo:
-
-- Tempo de foco (Pomodoro)
-- Tempo da pausa curta
-- Tempo da pausa longa
-- Quantidade de ciclos até a pausa longa
-- Ativar/desativar sons
-- Ativar/desativar lembretes
-- Sobre o aplicativo
-- Sair da conta
+| Tecnologia | Utilização |
+| --- | --- |
+| Flutter | Desenvolvimento da interface |
+| Dart | Linguagem principal |
+| Supabase | Autenticação, dados do perfil, configurações e sessões na nuvem |
+| SharedPreferences | Preferências e cache local |
+| Google Fonts | Tipografia Inter |
+| ScreenUtil | Adaptação de dimensões da interface |
+| audioplayers | Reprodução do som de conclusão |
+| image_picker | Seleção de foto de perfil |
 
 ---
 
-# 🎨 Design
-
-O pimbi foi desenvolvido com foco em uma experiência simples, agradável e moderna.
-
-A identidade visual busca transmitir:
-
-- 🍎 Leveza
-- 🎯 Foco
-- 📚 Produtividade
-- 🌱 Evolução
-- ❤️ Motivação
-
-Utilizando uma interface limpa, cores suaves e elementos amigáveis, o aplicativo procura incentivar o usuário a manter uma rotina consistente de estudos ou trabalho.
-
----
-
-# 🛠️ Tecnologias utilizadas
-
-- Flutter
-- Dart
-- Material Design 3
-- Google Fonts
-
----
-
-# 📂 Estrutura do projeto
+## 📁 Organização do projeto
 
 ```text
 lib/
-├── core/
-├── models/
-├── screens/
-├── services/
-├── widgets/
-├── utils/
-└── main.dart
+├── components/       # Componentes reutilizáveis da interface
+├── pages/            # Telas do aplicativo
+│   └── tutorialPages/
+├── services/         # Integrações e serviços
+└── main.dart         # Inicialização e configuração do app
+
+assets/
+├── audio/            # Sons do aplicativo
+└── images/           # Logos, mascote e ilustrações
+
+supabase/
+├── schema.sql        # Estrutura inicial do banco e políticas
+└── fix_existing_profiles.sql
 ```
 
-*A estrutura poderá sofrer alterações conforme o projeto evolui.*
+---
+
+## 🚀 Como executar
+
+### Pré-requisitos
+- Flutter instalado e configurado.
+- Android Studio ou outro ambiente com Android SDK.
+- Um dispositivo Android ou emulador.
+
+Confira a instalação do Flutter:
+
+```bash
+flutter doctor
+```
+
+### Instalação
+
+Clone o repositório e entre na pasta:
+
+```bash
+git clone https://github.com/h3llsyn/Pimbi.git
+cd Pimbi
+```
+
+Instale as dependências:
+
+```bash
+flutter pub get
+```
+
+Execute o aplicativo:
+
+```bash
+flutter run
+```
+
+Para gerar um APK de depuração:
+
+```bash
+flutter build apk --debug
+```
 
 ---
 
-# 🚧 Status do projeto
+## ☁️ Supabase
 
-🧪 **Em desenvolvimento**
+O aplicativo utiliza Supabase para autenticação e armazenamento de informações do usuário. A configuração do projeto Flutter fica em:
 
-O pimbi está sendo desenvolvido gradualmente como um projeto de estudos, aplicando boas práticas de desenvolvimento mobile e evoluindo conforme novos conhecimentos são adquiridos.
+`lib/services/supabase_config.dart`
 
----
+Para configurar uma instância própria do Supabase:
 
-# 🚀 Funcionalidades planejadas
+1. Crie um projeto no Supabase.
+2. Execute o script `supabase/schema.sql` no SQL Editor do projeto.
+3. Atualize `pimbiSupabaseUrl` e `pimbiSupabasePublishableKey` em `supabase_config.dart` com os dados do seu projeto.
+4. Configure a autenticação por e-mail e o redirecionamento `pimbi://login-callback/` conforme o fluxo do aplicativo.
+5. Configure o bucket de Storage `profile-photos` e suas políticas de acesso, conforme o schema.
 
-As funcionalidades abaixo estão previstas para futuras versões do aplicativo.
+O app usa uma publishable key, apropriada para aplicações cliente. Nunca coloque uma chave `service_role` no aplicativo ou no repositório.
 
-## 👤 Perfil
-
-- [ ] Sistema de níveis
-- [ ] Conquistas
-- [ ] Medalhas
-- [ ] Estatísticas avançadas
-
----
-
-## 🎨 Personalização
-
-- [ ] Tema claro e escuro
-- [ ] Alteração da cor principal
-- [ ] Idiomas
-- [ ] Sons personalizados
-- [ ] Configurações avançadas de vibração
+O arquivo `supabase/fix_existing_profiles.sql` contém ajustes para bases que já possuem registros de perfil; ele não substitui o schema inicial.
 
 ---
 
-## ☁️ Sincronização
+## 🔊 Áudio
 
-- [ ] Backup em nuvem
-- [ ] Sincronização entre dispositivos
+O som de conclusão utilizado pelos timers está em:
 
----
+`assets/audio/pimbi_pomodoro_complete.wav`
 
-## 🎯 Produtividade
-
-- [ ] Metas diárias
-- [ ] Ranking de produtividade
-- [ ] Widgets para Android
-- [ ] Widgets para iOS
+Os arquivos de áudio e imagem são declarados em `pubspec.yaml`.
 
 ---
 
-## 🔥 Infraestrutura
+## 🛠️ Desenvolvimento
 
-- [ ] Firebase Authentication
-- [ ] Cloud Firestore
-- [ ] Sincronização em tempo real
+Antes de enviar alterações, vale conferir a análise estática e os testes:
 
----
-
-# 📚 Objetivo
-
-Além de ser um aplicativo funcional, o **pimbi** representa meu processo de aprendizado em desenvolvimento mobile com Flutter.
-
-Durante seu desenvolvimento estou aprofundando conhecimentos em:
-
-- Flutter
-- Dart
-- UI/UX
-- Material Design
-- Navegação
-- Gerenciamento de estado
-- Persistência de dados
-- Firebase
-- Arquitetura de projetos Flutter
-- Boas práticas de desenvolvimento
-
-Cada nova versão do aplicativo será uma oportunidade para implementar novas funcionalidades e evoluir tanto o projeto quanto minhas habilidades como desenvolvedora.
+```bash
+flutter analyze
+flutter test
+```
 
 ---
 
-# 📸 Preview
+## 🗺️ Próximos passos
 
-As telas abaixo representam o design da **primeira versão** do aplicativo.
-
-- Splash Screen
-- Login
-- Cadastro
-- Onboarding
-- Timer Pomodoro
-- Pausa Curta
-- Pausa Longa
-- Estatísticas
-- Histórico
-- Perfil
-- Configurações
-
-> Algumas telas e funcionalidades presentes nos protótipos mais recentes ainda estão em desenvolvimento e serão adicionadas em versões futuras.
+O Pimbi continua evoluindo. Melhorias de interface, acessibilidade, acompanhamento de produtividade e novas opções de personalização podem entrar nas próximas versões.
 
 ---
 
-# 🤝 Contribuição
+## 💛 Sobre
 
-Este projeto está sendo desenvolvido principalmente para fins de estudo e aprendizado.
+O Pimbi nasceu como um projeto de aprendizado em desenvolvimento mobile com Flutter e cresceu para se tornar um aplicativo de foco com identidade própria.
+
+**Foque. Trabalhe. Conquiste.** 🍎
