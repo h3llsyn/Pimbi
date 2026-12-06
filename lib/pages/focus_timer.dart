@@ -301,10 +301,9 @@ class _PimbiBreakPageState extends State<PimbiBreakPage> {
         t.cancel();
         setState(() { seconds = 0; running = false; });
         await PimbiFocusLock.alert();
-        final configuredMinutes = widget.longBreak ? (seconds ~/ 60) : (seconds ~/ 60);
         await PimbiStore.record(
           widget.longBreak ? 'Pausa longa' : 'Pausa curta',
-          configuredMinutes > 0 ? configuredMinutes : (widget.longBreak ? 15 : 5),
+          (totalSeconds / 60).ceil(),
         );
         PimbiFocusLock.set(false);
         if (mounted) setState(() {});
