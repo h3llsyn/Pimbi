@@ -57,11 +57,10 @@ class PimbiSupabase {
   static Future<void> updateProfile({required String displayName}) async {
     final current = user;
     if (current == null) throw const AuthException('Faça login novamente.');
-    await client.from('profiles').upsert({
-      'id': current.id,
+    await client.from('profiles').update({
       'display_name': displayName.trim(),
       'updated_at': DateTime.now().toUtc().toIso8601String(),
-    });
+    }).eq('id', current.id);
   }
 
   static Future<String> uploadProfilePhoto({
@@ -86,11 +85,10 @@ class PimbiSupabase {
       fileOptions: FileOptions(upsert: true, contentType: contentType),
     );
     final url = await client.storage.from('profile-photos').createSignedUrl(path, 60 * 60);
-    await client.from('profiles').upsert({
-      'id': current.id,
+    await client.from('profiles').update({
       'avatar_url': path,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
-    });
+    }).eq('id', current.id);
     return url;
   }
 
