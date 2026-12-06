@@ -108,6 +108,9 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
     finishing = true;
     ticker?.cancel();
 
+    cycle = await PimbiStore.getCycle();
+    if (!mounted) return;
+
     final completedMode = key;
     final longBreak = completedMode == 'long' ||
         (completedMode == 'pomodoro' && cycle >= 4);
@@ -225,7 +228,13 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
             Positioned(top: -22, child: Image.asset('assets/images/apple-pimbi-happy-abu.png', width: 58, height: 58)),
           ])),
           const SizedBox(height: 22),
-          Text('Ciclo $cycle de 4  •  Meta de hoje: 4', style: const TextStyle(color: Colors.black54)),
+          ValueListenableBuilder<int>(
+            valueListenable: PimbiStore.cycleNotifier,
+            builder: (context, currentCycle, _) => Text(
+              'Ciclo $currentCycle de 4  •  Meta de hoje: 4',
+              style: const TextStyle(color: Colors.black54),
+            ),
+          ),
           const SizedBox(height: 34),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             _action(Icons.refresh, 'Abandonar', _abandon),
