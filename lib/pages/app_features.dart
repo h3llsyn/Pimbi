@@ -807,7 +807,7 @@ class _PimbiStatsPageState extends State<PimbiStatsPage> {
                 final count = counts[index];
                 final height = maxCount == 0
                     ? 5.0
-                    : (count / maxCount * 120).clamp(5.0, 120.0);
+                    : (count / maxCount * 120).clamp(5.0, 120.0).toDouble();
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
