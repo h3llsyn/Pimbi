@@ -1016,7 +1016,13 @@ class _PimbiSettingsPageState extends State<PimbiSettingsPage> {
     if (!mounted) return;
     setState(() {
       pomodoro = a; short = b; long = c; sounds = soundEnabled;
-      displayName = (profile?['display_name'] ?? PimbiSupabase.user?.userMetadata?['full_name'] ?? 'Olá').toString();
+      final savedName = profile?['display_name']?.toString().trim() ?? '';
+      final authName = PimbiSupabase.user?.userMetadata?['full_name']?.toString().trim() ?? '';
+      displayName = savedName.isNotEmpty
+          ? savedName
+          : authName.isNotEmpty
+              ? authName
+              : (PimbiSupabase.user?.email?.split('@').first ?? 'Olá');
       avatarUrl = profile?['avatar_signed_url']?.toString();
     });
   }
