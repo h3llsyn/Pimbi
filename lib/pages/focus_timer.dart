@@ -86,7 +86,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
     ticker?.cancel();
     final isPomodoro = key == 'pomodoro';
     final longBreak = cycle >= 4;
-    final elapsed = total;
+    final elapsed = total - seconds;
     setState(() { running = false; deadline = null; seconds = 0; });
     await PimbiFocusLock.alert();
 
