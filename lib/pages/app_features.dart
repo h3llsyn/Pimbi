@@ -86,6 +86,18 @@ class PimbiStore {
     return prefs.getInt('pimbi_$key') ?? fallback;
   }
 
+  static Future<int> getCycle() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = PimbiSupabase.user?.id ?? 'guest';
+    return (prefs.getInt('pimbi_cycle_$userId') ?? 1).clamp(1, 4);
+  }
+
+  static Future<void> setCycle(int value) async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = PimbiSupabase.user?.id ?? 'guest';
+    await prefs.setInt('pimbi_cycle_$userId', value.clamp(1, 4));
+  }
+
   static Future<bool> getSoundsEnabled() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool('pimbi_sounds') ?? true;
@@ -172,16 +184,19 @@ class _PimbiTimerPageState extends State<PimbiTimerPage>
   }
 
   Future<void> _load() async {
-    final minutes = await PimbiStore.getTime(
-      key,
-      fallback,
-    );
+    final results = await Future.wait([
+      PimbiStore.getTime(key, fallback),
+      PimbiStore.getCycle(),
+    ]);
+    final minutes = results[0];
+    final savedCycle = results[1];
 
     if (!mounted) return;
 
     setState(() {
       total = minutes * 60;
       seconds = total;
+      cycle = savedCycle;
       ready = true;
     });
   }
@@ -337,6 +352,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage>
                       } else {
                         cycle++;
                       }
+                      PimbiStore.setCycle(cycle);
 
                       Navigator.push(
                         context,
