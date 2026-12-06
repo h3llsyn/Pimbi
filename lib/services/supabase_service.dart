@@ -58,9 +58,8 @@ class PimbiSupabase {
     }
 
     final metadataAvatar = current.userMetadata?['avatar_url']?.toString() ?? '';
-    final path = (profile['avatar_url']?.toString().trim().isNotEmpty ?? false)
-        ? profile['avatar_url'].toString()
-        : metadataAvatar;
+    final savedAvatar = profile['avatar_url']?.toString() ?? '';
+    final path = metadataAvatar.isNotEmpty ? metadataAvatar : savedAvatar;
     if (path != null && path.isNotEmpty) {
       try {
         profile['avatar_signed_url'] = await client.storage
@@ -116,9 +115,13 @@ class PimbiSupabase {
     final url = await client.storage.from('profile-photos').createSignedUrl(path, 60 * 60);
     // Keep the storage path in Auth metadata as a fallback when the
     // profiles row cannot be read because of table policies.
-    await client.auth.updateUser(
-      UserAttributes(data: {'avatar_url': path}),
-    );
+    try {
+      await client.auth.updateUser(
+        UserAttributes(data: {'avatar_url': path}),
+      );
+    } catch (_) {
+      // The profile table remains the fallback if Auth metadata cannot update.
+    }
     try {
       await client.from('profiles').upsert({
         'id': current.id,
