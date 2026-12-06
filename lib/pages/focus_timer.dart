@@ -16,18 +16,20 @@ class PimbiFocusLock {
 
   static Future<void> alert() async {
     final soundEnabled = await PimbiStore.getSoundsEnabled();
+
+    // Trigger Flutter haptics as well as the Android vibration channel.
+    // This ensures the focus timer also vibrates when it finishes.
+    await HapticFeedback.heavyImpact();
+    await HapticFeedback.vibrate();
+
     try {
       await _alertChannel.invokeMethod<void>(
         'playFinishAlert',
         <String, Object>{'sound': soundEnabled},
       );
     } on PlatformException {
-      await HapticFeedback.heavyImpact();
-      await HapticFeedback.vibrate();
       if (soundEnabled) await SystemSound.play(SystemSoundType.alert);
     } on MissingPluginException {
-      await HapticFeedback.heavyImpact();
-      await HapticFeedback.vibrate();
       if (soundEnabled) await SystemSound.play(SystemSoundType.alert);
     }
   }
@@ -318,36 +320,185 @@ class _PimbiBreakPageState extends State<PimbiBreakPage> {
   @override
   Widget build(BuildContext context) {
     final clock = '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
-    return PopScope(canPop: !PimbiFocusLock.locked.value, child: Scaffold(
-      appBar: AppBar(automaticallyImplyLeading: !PimbiFocusLock.locked.value,
-        title: Text(widget.longBreak ? 'Pausa longa' : 'Pausa curta'), backgroundColor: Colors.white),
-      body: LayoutBuilder(builder: (context, constraints) => SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(constraints: BoxConstraints(minHeight: constraints.maxHeight - 48),
-          child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(widget.longBreak ? '🌿' : '☕', style: const TextStyle(fontSize: 56)),
-            Text(widget.longBreak ? 'Pausa longa' : 'Pausa curta',
-              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 28),
-            SizedBox(width: 230, height: 230, child: Stack(alignment: Alignment.center, children: [
-              const SizedBox.expand(child: CircularProgressIndicator(value: 1, strokeWidth: 8,
-                color: Color(0xFFEEEEEE), backgroundColor: Colors.transparent)),
-              Text(clock, style: const TextStyle(fontSize: 48)),
-            ])),
-            const SizedBox(height: 24),
-            Text(seconds == 0 ? 'Pausa concluída! 🎉' : 'Relaxe um pouquinho!'),
-            const SizedBox(height: 24),
-            SizedBox(width: double.infinity, child: ElevatedButton(
-              onPressed: seconds == 0 ? () { PimbiFocusLock.set(false); Navigator.pop(context); } : _toggle,
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2DAF5B),
-                foregroundColor: Colors.white, padding: const EdgeInsets.all(15)),
-              child: Text(seconds == 0 ? 'Concluído' : running ? 'Pausar' : 'Iniciar pausa'))),
-            if (!PimbiFocusLock.locked.value) TextButton(
-              onPressed: () { PimbiFocusLock.set(false); Navigator.pop(context); },
-              child: const Text('Voltar para o foco', style: TextStyle(color: pimbiRed))),
-          ])),
+    final progress = totalSeconds == 0 ? 0.0 : 1 - seconds / totalSeconds;
+    final completed = seconds == 0;
+    final title = widget.longBreak ? 'Pausa longa' : 'Pausa curta';
+
+    return PopScope(
+      canPop: !PimbiFocusLock.locked.value,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFFFFEFE),
+        appBar: AppBar(
+          automaticallyImplyLeading: !PimbiFocusLock.locked.value,
+          title: Text(title, style: const TextStyle(
+            color: Color(0xFF222222),
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          )),
+          backgroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: true,
         ),
-      )),
-    ));
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight - 32),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 12),
+                      Text(
+                        completed
+                            ? 'Pausa concluída! 🎉'
+                            : running
+                                ? 'Aproveite esse momento!'
+                                : 'Hora de respirar um pouco',
+                        style: const TextStyle(
+                          color: Color(0xFF222222),
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        widget.longBreak
+                            ? 'Você merece esse tempo para recarregar.'
+                            : 'Afaste-se um pouquinho da tela e descanse.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.black54, fontSize: 14),
+                      ),
+                      const SizedBox(height: 38),
+                      SizedBox(
+                        width: 260,
+                        height: 260,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          clipBehavior: Clip.none,
+                          children: [
+                            SizedBox.expand(
+                              child: CircularProgressIndicator(
+                                value: progress,
+                                strokeWidth: 7,
+                                strokeCap: StrokeCap.round,
+                                backgroundColor: const Color(0xFFFFDADA),
+                                color: pimbiRed,
+                              ),
+                            ),
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  clock,
+                                  style: const TextStyle(
+                                    fontSize: 52,
+                                    color: Color(0xFF222222),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(running ? 'Pausa em andamento' : 'Tempo de descanso'),
+                              ],
+                            ),
+                            Positioned(
+                              top: -22,
+                              child: Image.asset(
+                                'assets/images/apple-pimbi-happy-abu.png',
+                                width: 58,
+                                height: 58,
+                                errorBuilder: (_, __, ___) =>
+                                    const Text('🍎', style: TextStyle(fontSize: 42)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Text(
+                        widget.longBreak ? 'Pausa longa' : 'Pausa curta',
+                        style: const TextStyle(color: Colors.black54),
+                      ),
+                      const SizedBox(height: 34),
+                      if (completed)
+                        SizedBox(
+                          width: double.infinity,
+                          height: 54,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              PimbiFocusLock.set(false);
+                              Navigator.pop(context);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: pimbiRed,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            child: const Text('Voltar ao foco'),
+                          ),
+                        )
+                      else
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            SizedBox(
+                              width: 76,
+                              child: TextButton(
+                                onPressed: running
+                                    ? null
+                                    : () {
+                                        PimbiFocusLock.set(false);
+                                        Navigator.pop(context);
+                                      },
+                                child: const Text(
+                                  'Voltar',
+                                  style: TextStyle(color: pimbiRed, fontSize: 11),
+                                ),
+                              ),
+                            ),
+                            FloatingActionButton.large(
+                              heroTag: 'pimbi_break_timer',
+                              backgroundColor: running
+                                  ? pimbiRed
+                                  : const Color(0xFF28B65B),
+                              foregroundColor: Colors.white,
+                              onPressed: _toggle,
+                              child: Icon(
+                                running ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                size: 42,
+                              ),
+                            ),
+                            SizedBox(
+                              width: 76,
+                              child: TextButton(
+                                onPressed: () {
+                                  timer?.cancel();
+                                  PimbiFocusLock.set(false);
+                                  setState(() {
+                                    seconds = 0;
+                                    running = false;
+                                  });
+                                },
+                                child: const Text(
+                                  'Pular',
+                                  style: TextStyle(color: pimbiRed, fontSize: 11),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
