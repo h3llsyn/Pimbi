@@ -47,9 +47,11 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
   int seconds = 1500, total = 1500, cycle = 1;
   bool running = false, ready = false, finishing = false;
   DateTime? deadline;
-  String get key => widget.mode == 'Curto' ? 'short' : widget.mode == 'Longo' ? 'long' : 'pomodoro';
-  String get label => key == 'short' ? 'Foco curto' : key == 'long' ? 'Foco longo' : 'Pomodoro';
-  int get fallback => key == 'short' ? 5 : key == 'long' ? 15 : 25;
+  // A tela principal representa somente o período de foco Pomodoro.
+  // Pausas curta e longa são configuradas e executadas em PimbiBreakPage.
+  String get key => 'pomodoro';
+  String get label => 'Pomodoro';
+  int get fallback => 25;
 
   @override
   void initState() {
@@ -113,9 +115,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
     cycle = await PimbiStore.getCycle();
     if (!mounted) return;
 
-    final completedMode = key;
-    final longBreak = completedMode == 'long' ||
-        (completedMode == 'pomodoro' && cycle >= 4);
+    final longBreak = cycle >= 4;
     final elapsed = total;
 
     setState(() {
@@ -125,14 +125,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
     });
 
     await PimbiFocusLock.alert();
-    await PimbiStore.record(
-      completedMode == 'pomodoro'
-          ? 'Pomodoro'
-          : completedMode == 'short'
-              ? 'Foco curto'
-              : 'Foco longo',
-      (elapsed / 60).ceil(),
-    );
+    await PimbiStore.record('Pomodoro', (elapsed / 60).ceil());
 
     cycle = cycle >= 4 ? 1 : cycle + 1;
     await PimbiStore.setCycle(cycle);
@@ -140,11 +133,7 @@ class _PimbiTimerPageState extends State<PimbiTimerPage> with WidgetsBindingObse
     if (!mounted) return;
     PimbiFocusLock.set(false);
 
-    final completionTitle = completedMode == 'pomodoro'
-        ? 'Pomodoro concluído! 🎉'
-        : completedMode == 'short'
-            ? 'Foco curto concluído! 🎉'
-            : 'Foco longo concluído! 🎉';
+    const completionTitle = 'Pomodoro concluído! 🎉';
 
     showDialog<void>(
       context: context,
